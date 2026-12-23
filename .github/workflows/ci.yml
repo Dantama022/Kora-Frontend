@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   audit:
@@ -18,7 +18,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
+          cache: "npm"
 
       - name: Install dependencies
         run: npm ci
@@ -40,6 +40,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: "npm"
 
-      - name: Check i18n key parity across all locales
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check i18n key parity script
         run: node scripts/check-i18n.mjs
+
+      - name: Check i18n key parity tests
+        run: npm test -- --run __tests__/i18n-parity.test.ts

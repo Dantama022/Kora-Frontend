@@ -336,7 +336,9 @@
       "copied": "تم النسخ!",
       "clearAriaLabel": "مسح جميع المقارنات",
       "selectAtLeastTwo": "حدد فاتورتين على الأقل للمقارنة",
-      "openTable": "فتح جدول المقارنة"
+      "openTable": "فتح جدول المقارنة",
+      "maxReached": "تم بلوغ الحد الأقصى",
+      "limitReached": "المقارنة ممتلئة: الحد الأقصى {max} فواتير. أزل فاتورة لإضافة فاتورة أخرى."
     },
     "watchlist": {
       "ariaLabel": "قائمة مراقبة الفواتير",
@@ -359,7 +361,17 @@
         "statusChanged": "تغيرت حالة {invoiceNumber} إلى {status}.",
         "fundingProgress": "وصل تمويل {invoiceNumber} إلى {percent}.",
         "aprChanged": "تغير معدل العائد السنوي لـ {invoiceNumber} إلى {apr}.",
-        "statuses": { "draft": "مسودة", "pending_mint": "السك قيد الانتظار", "listed": "مدرجة", "partially_funded": "مموّلة جزئيًا", "active": "نشطة", "fully_funded": "مموّلة بالكامل", "repaid": "مسددة", "defaulted": "متعثر عليها", "cancelled": "ملغاة" }
+        "statuses": {
+          "draft": "مسودة",
+          "pending_mint": "السك قيد الانتظار",
+          "listed": "مدرجة",
+          "partially_funded": "مموّلة جزئيًا",
+          "active": "نشطة",
+          "fully_funded": "مموّلة بالكامل",
+          "repaid": "مسددة",
+          "defaulted": "متعثر عليها",
+          "cancelled": "ملغاة"
+        }
       }
     },
     "searchAria": "البحث في السوق",
@@ -902,40 +914,98 @@
     "connectTitle": "ربط محفظتك",
     "connectDesc": "ربط المحفظة لعرض تحليلات محفظتك",
     "range": "النطاق:",
-  "filters": {
-    "all": "الكل",
-    "allRegions": "جميع المناطق",
-    "allCategories": "جميع الفئات",
-    "riskLabel": "المخاطر:",
-    "regionLabel": "المنطقة:",
-    "categoryLabel": "الفئة:",
-    "periodLabel": "الفترة:",
-    "clear": "مسح",
-    "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
-    "jurisdictions": { "NG": "نيجيريا", "KE": "كينيا", "GH": "غانا", "ZA": "جنوب أفريقيا", "IN": "الهند", "BR": "البرازيل" },
-    "categories": { "trade": "التجارة", "services": "الخدمات", "manufacturing": "التصنيع", "retail": "البيع بالتجزئة" }
-  },
-  "filterSummary": {
-    "riskTier": "المخاطر {tier}",
-    "customRange": "نطاق مخصص",
-    "ytd": "من بداية العام حتى الآن",
-    "allTime": "كل الوقت",
-    "lastDays": "آخر {days, plural, one {يوم واحد} other {# أيام}}",
-    "allData": "محفظتك",
-    "separator": "، ",
-    "summary": "البيانات: {filters} ({period})"
-  },
-  "presets": { "days7": "٧ أيام", "days30": "٣٠ يومًا", "days90": "٩٠ يومًا", "year": "سنة واحدة", "ytd": "من بداية العام", "all": "كل الوقت", "custom": "مخصص", "apply": "تطبيق" },
-  "validation": { "invalidRange": "يجب أن يكون تاريخ البدء قبل تاريخ الانتهاء" },
-  "chartA11y": { "empty": "{title}. لا تتوفر بيانات.", "series": "{title}. {count, plural, zero {لا توجد نقاط بيانات} one {نقطة بيانات واحدة} two {نقطتا بيانات} few {# نقاط بيانات} many {# نقطة بيانات} other {# نقطة بيانات}}: {points}.", "distribution": "{title}. {count, plural, zero {لا توجد شرائح} one {شريحة واحدة} two {شريحتان} few {# شرائح} many {# شريحة} other {# شريحة}}: {segments}.", "segment": "{name}: {value}", "separator": "؛ ", "variancePoint": "{month}: المتوقع {expected}، المحقق {realized}", "treemapSummary": "{title}. الإجمالي {total} عبر {count, plural, zero {لا توجد فئات مخاطر} one {فئة مخاطر واحدة} two {فئتا مخاطر} few {# فئات مخاطر} many {# فئة مخاطر} other {# فئة مخاطر}}. {groups}.", "treemapGroup": "{group}: {value}، {percent} من المحفظة، وتشمل {children}", "treemapLeaf": "{name} {value} ({percent} من الفئة)" },
-  "charts": {
-    "titles": { "portfolio": "نمو المحفظة", "yield": "العائد بمرور الوقت", "risk": "توزيع المخاطر", "monthly": "العوائد الشهرية", "allocation": "خريطة توزيع المحفظة", "benchmark": "مقارنة المؤشرات المرجعية" },
-    "series": { "value": "القيمة", "yield": "العائد", "allocation": "التوزيع", "return": "العائد", "portfolio": "المحفظة" },
-    "empty": { "portfolio": "لا تتوفر بيانات للمحفظة", "yield": "لا تتوفر بيانات للعائد", "risk": "لا تتوفر بيانات للمخاطر", "monthly": "لا تتوفر بيانات للعوائد الشهرية", "allocation": "لا تتوفر بيانات للتوزيع", "benchmark": "لا تتوفر بيانات للمؤشرات المرجعية" },
-    "columns": { "month": "الشهر", "value": "القيمة", "yield": "العائد", "riskTier": "مستوى المخاطر", "allocation": "التوزيع", "return": "العائد" },
-    "exporting": "جارٍ التصدير…",
-    "exportError": "تعذّر تصدير {chart}. يُرجى المحاولة مرة أخرى."
-  },
+    "filters": {
+      "all": "الكل",
+      "allRegions": "جميع المناطق",
+      "allCategories": "جميع الفئات",
+      "riskLabel": "المخاطر:",
+      "regionLabel": "المنطقة:",
+      "categoryLabel": "الفئة:",
+      "periodLabel": "الفترة:",
+      "clear": "مسح",
+      "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
+      "jurisdictions": {
+        "NG": "نيجيريا",
+        "KE": "كينيا",
+        "GH": "غانا",
+        "ZA": "جنوب أفريقيا",
+        "IN": "الهند",
+        "BR": "البرازيل"
+      },
+      "categories": {
+        "trade": "التجارة",
+        "services": "الخدمات",
+        "manufacturing": "التصنيع",
+        "retail": "البيع بالتجزئة"
+      }
+    },
+    "filterSummary": {
+      "riskTier": "المخاطر {tier}",
+      "customRange": "نطاق مخصص",
+      "ytd": "من بداية العام حتى الآن",
+      "allTime": "كل الوقت",
+      "lastDays": "آخر {days, plural, one {يوم واحد} other {# أيام}}",
+      "allData": "محفظتك",
+      "separator": "، ",
+      "summary": "البيانات: {filters} ({period})"
+    },
+    "presets": {
+      "days7": "٧ أيام",
+      "days30": "٣٠ يومًا",
+      "days90": "٩٠ يومًا",
+      "year": "سنة واحدة",
+      "ytd": "من بداية العام",
+      "all": "كل الوقت",
+      "custom": "مخصص",
+      "apply": "تطبيق"
+    },
+    "validation": { "invalidRange": "يجب أن يكون تاريخ البدء قبل تاريخ الانتهاء" },
+    "chartA11y": {
+      "empty": "{title}. لا تتوفر بيانات.",
+      "series": "{title}. {count, plural, zero {لا توجد نقاط بيانات} one {نقطة بيانات واحدة} two {نقطتا بيانات} few {# نقاط بيانات} many {# نقطة بيانات} other {# نقطة بيانات}}: {points}.",
+      "distribution": "{title}. {count, plural, zero {لا توجد شرائح} one {شريحة واحدة} two {شريحتان} few {# شرائح} many {# شريحة} other {# شريحة}}: {segments}.",
+      "segment": "{name}: {value}",
+      "separator": "؛ ",
+      "variancePoint": "{month}: المتوقع {expected}، المحقق {realized}",
+      "treemapSummary": "{title}. الإجمالي {total} عبر {count, plural, zero {لا توجد فئات مخاطر} one {فئة مخاطر واحدة} two {فئتا مخاطر} few {# فئات مخاطر} many {# فئة مخاطر} other {# فئة مخاطر}}. {groups}.",
+      "treemapGroup": "{group}: {value}، {percent} من المحفظة، وتشمل {children}",
+      "treemapLeaf": "{name} {value} ({percent} من الفئة)"
+    },
+    "charts": {
+      "titles": {
+        "portfolio": "نمو المحفظة",
+        "yield": "العائد بمرور الوقت",
+        "risk": "توزيع المخاطر",
+        "monthly": "العوائد الشهرية",
+        "allocation": "خريطة توزيع المحفظة",
+        "benchmark": "مقارنة المؤشرات المرجعية"
+      },
+      "series": {
+        "value": "القيمة",
+        "yield": "العائد",
+        "allocation": "التوزيع",
+        "return": "العائد",
+        "portfolio": "المحفظة"
+      },
+      "empty": {
+        "portfolio": "لا تتوفر بيانات للمحفظة",
+        "yield": "لا تتوفر بيانات للعائد",
+        "risk": "لا تتوفر بيانات للمخاطر",
+        "monthly": "لا تتوفر بيانات للعوائد الشهرية",
+        "allocation": "لا تتوفر بيانات للتوزيع",
+        "benchmark": "لا تتوفر بيانات للمؤشرات المرجعية"
+      },
+      "columns": {
+        "month": "الشهر",
+        "value": "القيمة",
+        "yield": "العائد",
+        "riskTier": "مستوى المخاطر",
+        "allocation": "التوزيع",
+        "return": "العائد"
+      },
+      "exporting": "جارٍ التصدير…",
+      "exportError": "تعذّر تصدير {chart}. يُرجى المحاولة مرة أخرى."
+    },
     "exportPortfolio": "تصدير CSV للمحفظة",
     "exportYield": "تصدير CSV للعوائد",
     "stats": {
@@ -1303,6 +1373,9 @@
       "imported": "تم استيراد التفضيلات.",
       "importedWithSkipped": "تم استيراد التفضيلات. دفتر العناوين: {added, plural, zero {لم تتم إضافة أي إدخال} one {تمت إضافة إدخال واحد} two {تمت إضافة إدخالين} few {تمت إضافة # إدخالات} many {تمت إضافة # إدخالًا} other {تمت إضافة # إدخال}}، {skipped, plural, zero {ولم يتم تخطي أي إدخال} one {وتم تخطي إدخال واحد} two {وتم تخطي إدخالين} few {وتم تخطي # إدخالات} many {وتم تخطي # إدخالًا} other {وتم تخطي # إدخال}} (غير صالحة أو مكررة أو تتجاوز الحد البالغ {max}).",
       "importedWithoutAddressBook": "تم استيراد التفضيلات، لكن دفتر العناوين في هذا الملف غير صالح وتم تخطيه.",
+      "invalidFormat": "هذه ليست نسخة احتياطية صالحة لتفضيلات مشفرة.",
+      "wrongPassphrase": "عبارة المرور غير صحيحة.",
+      "corrupt": "النسخة الاحتياطية المشفرة تالفة أو تم العبث بها.",
       "importFailed": "تعذّر الاستيراد. تحقق من الملف وعبارة المرور."
     },
     "notifications": {
@@ -1396,13 +1469,7 @@
     "pageSme": "فواتيري",
     "pageTransactions": "سجل المعاملات",
     "pageAnalytics": "التحليلات",
-    "synonyms": [
-      "ربط المحفظة",
-      "إنشاء فاتورة",
-      "فصل المحفظة",
-      "اختصارات",
-      "اختصارات لوحة المفاتيح"
-    ]
+    "synonyms": ["ربط المحفظة", "إنشاء فاتورة", "فصل المحفظة", "اختصارات", "اختصارات لوحة المفاتيح"]
   },
   "feedback": {
     "sendFeedback": "إرسال ملاحظات",
@@ -1910,5 +1977,8 @@
       "optionsLoaded": "{count, plural, =0 {لا توجد خيارات متاحة} one {خيار واحد متاح} two {خياران متاحان} few {# خيارات متاحة} many {# خيارًا متاحًا} other {# خيار متاح}}",
       "loadError": "تعذّر تحميل الخيارات"
     }
+  },
+  "featureFlags": {
+    "featureDisabled": "هذه الميزة معطلة حاليًا ({flag})."
   }
 }

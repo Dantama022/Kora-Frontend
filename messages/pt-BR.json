@@ -361,7 +361,17 @@
         "statusChanged": "O status de {invoiceNumber} mudou para {status}.",
         "fundingProgress": "O financiamento de {invoiceNumber} chegou a {percent}.",
         "aprChanged": "O APR de {invoiceNumber} mudou para {apr}.",
-        "statuses": { "draft": "Rascunho", "pending_mint": "Mint pendente", "listed": "Listada", "partially_funded": "Parcialmente financiada", "active": "Ativa", "fully_funded": "Totalmente financiada", "repaid": "Quitada", "defaulted": "Em inadimplência", "cancelled": "Cancelada" }
+        "statuses": {
+          "draft": "Rascunho",
+          "pending_mint": "Mint pendente",
+          "listed": "Listada",
+          "partially_funded": "Parcialmente financiada",
+          "active": "Ativa",
+          "fully_funded": "Totalmente financiada",
+          "repaid": "Quitada",
+          "defaulted": "Em inadimplência",
+          "cancelled": "Cancelada"
+        }
       }
     },
     "searchAria": "Buscar no mercado",
@@ -904,40 +914,98 @@
     "connectTitle": "Conecte sua carteira",
     "connectDesc": "Conecte para visualizar a análise da sua carteira",
     "range": "Período:",
-  "filters": {
-    "all": "Todos",
-    "allRegions": "Todas as regiões",
-    "allCategories": "Todas as categorias",
-    "riskLabel": "Risco:",
-    "regionLabel": "Região:",
-    "categoryLabel": "Categoria:",
-    "periodLabel": "Período:",
-    "clear": "Limpar",
-    "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
-    "jurisdictions": { "NG": "Nigéria", "KE": "Quênia", "GH": "Gana", "ZA": "África do Sul", "IN": "Índia", "BR": "Brasil" },
-    "categories": { "trade": "Comércio", "services": "Serviços", "manufacturing": "Manufatura", "retail": "Varejo" }
-  },
-  "filterSummary": {
-    "riskTier": "Risco {tier}",
-    "customRange": "intervalo personalizado",
-    "ytd": "ano até agora",
-    "allTime": "todo o período",
-    "lastDays": "últimos {days, plural, one {# dia} other {# dias}}",
-    "allData": "sua carteira",
-    "separator": ", ",
-    "summary": "Dados de {filters} ({period})"
-  },
-  "presets": { "days7": "7 dias", "days30": "30 dias", "days90": "90 dias", "year": "1 ano", "ytd": "Ano até agora", "all": "Todo o período", "custom": "Personalizado", "apply": "Aplicar" },
-  "validation": { "invalidRange": "A data inicial deve ser anterior à data final" },
-  "chartA11y": { "empty": "{title}. Nenhum dado disponível.", "series": "{title}. {count, plural, one {# ponto de dados} other {# pontos de dados}}: {points}.", "distribution": "{title}. {count, plural, one {# segmento} other {# segmentos}}: {segments}.", "segment": "{name}: {value}", "separator": "; ", "variancePoint": "{month}: esperado {expected}, realizado {realized}", "treemapSummary": "{title}. Total de {total} em {count, plural, one {# nível de risco} other {# níveis de risco}}. {groups}.", "treemapGroup": "{group}: {value}, {percent} da carteira, incluindo {children}", "treemapLeaf": "{name} {value} ({percent} do grupo)" },
-  "charts": {
-    "titles": { "portfolio": "Crescimento da carteira", "yield": "Rendimento ao longo do tempo", "risk": "Distribuição de risco", "monthly": "Retornos mensais", "allocation": "Mapa de alocação", "benchmark": "Comparação com referência" },
-    "series": { "value": "Valor", "yield": "Rendimento", "allocation": "Alocação", "return": "Retorno", "portfolio": "Carteira" },
-    "empty": { "portfolio": "Sem dados da carteira", "yield": "Sem dados de rendimento", "risk": "Sem dados de risco", "monthly": "Sem dados de retorno mensal", "allocation": "Sem dados de alocação", "benchmark": "Sem dados de referência" },
-    "columns": { "month": "Mês", "value": "Valor", "yield": "Rendimento", "riskTier": "Nível de risco", "allocation": "Alocação", "return": "Retorno" },
-    "exporting": "Exportando…",
-    "exportError": "Não foi possível exportar {chart}. Tente novamente."
-  },
+    "filters": {
+      "all": "Todos",
+      "allRegions": "Todas as regiões",
+      "allCategories": "Todas as categorias",
+      "riskLabel": "Risco:",
+      "regionLabel": "Região:",
+      "categoryLabel": "Categoria:",
+      "periodLabel": "Período:",
+      "clear": "Limpar",
+      "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
+      "jurisdictions": {
+        "NG": "Nigéria",
+        "KE": "Quênia",
+        "GH": "Gana",
+        "ZA": "África do Sul",
+        "IN": "Índia",
+        "BR": "Brasil"
+      },
+      "categories": {
+        "trade": "Comércio",
+        "services": "Serviços",
+        "manufacturing": "Manufatura",
+        "retail": "Varejo"
+      }
+    },
+    "filterSummary": {
+      "riskTier": "Risco {tier}",
+      "customRange": "intervalo personalizado",
+      "ytd": "ano até agora",
+      "allTime": "todo o período",
+      "lastDays": "últimos {days, plural, one {# dia} other {# dias}}",
+      "allData": "sua carteira",
+      "separator": ", ",
+      "summary": "Dados de {filters} ({period})"
+    },
+    "presets": {
+      "days7": "7 dias",
+      "days30": "30 dias",
+      "days90": "90 dias",
+      "year": "1 ano",
+      "ytd": "Ano até agora",
+      "all": "Todo o período",
+      "custom": "Personalizado",
+      "apply": "Aplicar"
+    },
+    "validation": { "invalidRange": "A data inicial deve ser anterior à data final" },
+    "chartA11y": {
+      "empty": "{title}. Nenhum dado disponível.",
+      "series": "{title}. {count, plural, one {# ponto de dados} other {# pontos de dados}}: {points}.",
+      "distribution": "{title}. {count, plural, one {# segmento} other {# segmentos}}: {segments}.",
+      "segment": "{name}: {value}",
+      "separator": "; ",
+      "variancePoint": "{month}: esperado {expected}, realizado {realized}",
+      "treemapSummary": "{title}. Total de {total} em {count, plural, one {# nível de risco} other {# níveis de risco}}. {groups}.",
+      "treemapGroup": "{group}: {value}, {percent} da carteira, incluindo {children}",
+      "treemapLeaf": "{name} {value} ({percent} do grupo)"
+    },
+    "charts": {
+      "titles": {
+        "portfolio": "Crescimento da carteira",
+        "yield": "Rendimento ao longo do tempo",
+        "risk": "Distribuição de risco",
+        "monthly": "Retornos mensais",
+        "allocation": "Mapa de alocação",
+        "benchmark": "Comparação com referência"
+      },
+      "series": {
+        "value": "Valor",
+        "yield": "Rendimento",
+        "allocation": "Alocação",
+        "return": "Retorno",
+        "portfolio": "Carteira"
+      },
+      "empty": {
+        "portfolio": "Sem dados da carteira",
+        "yield": "Sem dados de rendimento",
+        "risk": "Sem dados de risco",
+        "monthly": "Sem dados de retorno mensal",
+        "allocation": "Sem dados de alocação",
+        "benchmark": "Sem dados de referência"
+      },
+      "columns": {
+        "month": "Mês",
+        "value": "Valor",
+        "yield": "Rendimento",
+        "riskTier": "Nível de risco",
+        "allocation": "Alocação",
+        "return": "Retorno"
+      },
+      "exporting": "Exportando…",
+      "exportError": "Não foi possível exportar {chart}. Tente novamente."
+    },
     "exportPortfolio": "Exportar CSV da Carteira",
     "exportYield": "Exportar CSV de Rendimentos",
     "stats": {
@@ -982,11 +1050,6 @@
       "filterJurisdiction": "Filtrar por jurisdição",
       "filterCategory": "Filtrar por categoria",
       "clearFilters": "Limpar todos os filtros",
-      "filterChips": "Filtros ativos",
-      "filterChip": "Filtro {label}",
-      "removeFilterChip": "Remover filtro {label}",
-      "filterChipRemoved": "Filtro {label} removido",
-      "filterChipHint": "Use as setas para navegar entre os filtros, Enter para editar e Delete ou Backspace para remover.",
       "exportPortfolio": "Exportar dados da carteira",
       "exportYield": "Exportar dados de rendimento",
       "exportRisk": "Exportar dados de risco",
@@ -1310,6 +1373,9 @@
       "imported": "Preferências importadas.",
       "importedWithSkipped": "Preferências importadas. Catálogo de endereços: {added, plural, one {# entrada adicionada} other {# entradas adicionadas}}, {skipped, plural, one {# ignorada} other {# ignoradas}} (inválidas, duplicadas ou acima do limite de {max}).",
       "importedWithoutAddressBook": "Preferências importadas, mas o catálogo de endereços deste arquivo é inválido e foi ignorado.",
+      "invalidFormat": "Este não é um backup válido de preferências criptografadas.",
+      "wrongPassphrase": "A senha está incorreta.",
+      "corrupt": "O backup criptografado está danificado ou foi adulterado.",
       "importFailed": "Não foi possível importar. Verifique o arquivo e a senha."
     },
     "notifications": {
@@ -1526,15 +1592,7 @@
     "onChainWarning": "Esta ação é registrada na blockchain e não pode ser revertida.",
     "goBack": "Voltar",
     "confirm": "Confirmar",
-    "processing": "Processando…",
-    "illegalTransitionTitle": "Transição de status não permitida",
-    "illegalTransitionBody": "A fatura {invoiceNumber} não pode passar de {from} para {to}.",
-    "illegalTransitionSupportCode": "Código de suporte: {code}",
-    "illegalTransitionHint": "Informe este código ao suporte para que possamos ajudar mais rápido.",
-    "copySupportCode": "Copiar código de suporte",
-    "supportCodeCopied": "Código de suporte copiado",
-    "supportCodeCopyFailed": "Não foi possível copiar o código de suporte",
-    "dismiss": "Fechar"
+    "processing": "Processando…"
   },
   "batchToolbar": {
     "invoicesSelected": "{count} Faturas Selecionadas",

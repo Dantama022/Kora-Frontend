@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PreferencesTransfer } from "@/components/settings/PreferencesTransfer";
 import { MAX_IMPORT_ENTRIES, MAX_LABEL_LENGTH } from "@/lib/addressBookImport";
-import { decryptPreferences } from "@/lib/preferencesCrypto";
+import { decryptPreferences, PreferencesCryptoError } from "@/lib/preferencesCrypto";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
@@ -17,6 +17,17 @@ import { useSettingsStore } from "@/store/settingsStore";
 vi.mock("@/lib/preferencesCrypto", () => ({
   decryptPreferences: vi.fn(),
   encryptPreferences: vi.fn(),
+  isPreferencesCryptoError: (error: unknown) =>
+    error instanceof Error && typeof (error as { code?: unknown }).code === "string",
+  PreferencesCryptoError: class PreferencesCryptoError extends Error {
+    constructor(
+      public readonly code: string,
+      message: string
+    ) {
+      super(message);
+      this.name = "PreferencesCryptoError";
+    }
+  },
 }));
 
 const LOCALES = { en, es, ar, "pt-BR": ptBR };
@@ -36,7 +47,7 @@ async function importPayload(payload: unknown, locale: keyof typeof LOCALES = "e
   const { container, unmount } = render(
     <NextIntlClientProvider locale={locale} messages={LOCALES[locale]}>
       <PreferencesTransfer />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
   fireEvent.change(container.querySelector('input[type="password"]')!, {
     target: { value: "correct horse" },
@@ -86,7 +97,7 @@ describe("PreferencesTransfer import", () => {
     });
     expect(book()).toEqual([good]);
     expect(message).toBe(
-      "Preferences imported. Address book: 1 entry added, 6 skipped (invalid, duplicate, or over the limit of 500).",
+      "Preferences imported. Address book: 1 entry added, 6 skipped (invalid, duplicate, or over the limit of 500)."
     );
   });
 
@@ -118,7 +129,7 @@ describe("PreferencesTransfer import", () => {
     ["too large", [{ address: "x", label: "x".repeat(1_000_001) }]],
   ])("still imports settings when the address book is %s", async (_name, addressBook) => {
     expect(await importPayload({ settings, addressBook })).toBe(
-      en.settings.transfer.importedWithoutAddressBook,
+      en.settings.transfer.importedWithoutAddressBook
     );
     expect(thresholds()).toEqual(settings.concentration.thresholds);
     expect(book()).toEqual([]);
@@ -129,9 +140,23 @@ describe("PreferencesTransfer import", () => {
   });
 
   it("changes nothing when the file cannot be decrypted", async () => {
-    expect(await importPayload(new Error("invalid-format"))).toBe(en.settings.transfer.importFailed);
+    expect(
+      await importPayload(new PreferencesCryptoError("invalid-format", "Invalid backup"))
+    ).toBe(en.settings.transfer.invalidFormat);
     expect(thresholds().debtor).toBe(30);
     expect(book()).toEqual([]);
+  });
+
+  it("reports wrong-passphrase distinctly", async () => {
+    expect(
+      await importPayload(new PreferencesCryptoError("wrong-passphrase", "Wrong passphrase"))
+    ).toBe(en.settings.transfer.wrongPassphrase);
+  });
+
+  it("reports corrupt backups distinctly", async () => {
+    expect(await importPayload(new PreferencesCryptoError("corrupt", "Tampered backup"))).toBe(
+      en.settings.transfer.corrupt
+    );
   });
 
   it.each(Object.keys(LOCALES) as (keyof typeof LOCALES)[])(
@@ -139,11 +164,11 @@ describe("PreferencesTransfer import", () => {
     async (locale) => {
       const message = await importPayload(
         { addressBook: [{ address: address() }, ...Array(7).fill({ address: "bad" })] },
-        locale,
+        locale
       );
       expect(message).toMatch(/7|٧/);
       expect(message).toMatch(/500|٥٠٠/);
       expect(message).not.toMatch(/[{}]|settings\.transfer/);
-    },
+    }
   );
 });

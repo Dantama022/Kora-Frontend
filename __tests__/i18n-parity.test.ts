@@ -52,9 +52,35 @@ function readPath(obj: unknown, path: string): unknown {
 
 const enKeys = collectKeys(en);
 
+function findNestedFlatCollisions(obj: unknown, prefix = ""): string[] {
+  const objectPaths = new Set<string>();
+  const leafPaths = new Set<string>();
+  function walk(value: unknown, parent = "") {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return;
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      const fullKey = parent ? `${parent}.${key}` : key;
+      if (child !== null && typeof child === "object" && !Array.isArray(child)) {
+        objectPaths.add(fullKey);
+        walk(child, fullKey);
+      } else {
+        leafPaths.add(fullKey);
+      }
+    }
+  }
+  walk(obj, prefix);
+  return [...objectPaths].filter((key) => leafPaths.has(key)).sort();
+}
+
 describe("i18n parity across en/es/pt-BR/ar", () => {
   it("defines a non-trivial catalog", () => {
     expect(enKeys.length).toBeGreaterThan(500);
+  });
+
+  it("rejects nested/flat key collisions in every locale", () => {
+    expect(findNestedFlatCollisions(en)).toEqual([]);
+    for (const messages of Object.values(LOCALES)) {
+      expect(findNestedFlatCollisions(messages)).toEqual([]);
+    }
   });
 
   for (const [locale, messages] of Object.entries(LOCALES)) {
@@ -80,6 +106,22 @@ describe("i18n parity across en/es/pt-BR/ar", () => {
       });
     });
   }
+});
+
+describe("issue #1362 required translations", () => {
+  it("includes the missing Arabic keys with placeholders preserved", () => {
+    expect(readPath(ar, "featureFlags.featureDisabled")).toBe("هذه الميزة معطلة حاليًا ({flag}).");
+    expect(readPath(ar, "marketplace.comparison.limitReached")).toBe(
+      "المقارنة ممتلئة: الحد الأقصى {max} فواتير. أزل فاتورة لإضافة فاتورة أخرى."
+    );
+    expect(readPath(ar, "marketplace.comparison.maxReached")).toBe("تم بلوغ الحد الأقصى");
+  });
+
+  it("has no stale pt-BR status-transition or filter-chip keys", () => {
+    const keys = collectKeys(ptBR);
+    expect(keys.some((key) => key.includes("illegalTransition"))).toBe(false);
+    expect(keys.some((key) => key.includes("filterChip"))).toBe(false);
+  });
 });
 
 describe("transaction-history clear dialog (#1118)", () => {

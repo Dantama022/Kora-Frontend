@@ -361,7 +361,17 @@
         "statusChanged": "El estado de {invoiceNumber} cambió a {status}.",
         "fundingProgress": "La financiación de {invoiceNumber} alcanzó el {percent}.",
         "aprChanged": "La TAE de {invoiceNumber} cambió al {apr}.",
-        "statuses": { "draft": "Borrador", "pending_mint": "Mint pendiente", "listed": "Publicada", "partially_funded": "Financiada parcialmente", "active": "Activa", "fully_funded": "Financiada por completo", "repaid": "Pagada", "defaulted": "Incumplida", "cancelled": "Cancelada" }
+        "statuses": {
+          "draft": "Borrador",
+          "pending_mint": "Mint pendiente",
+          "listed": "Publicada",
+          "partially_funded": "Financiada parcialmente",
+          "active": "Activa",
+          "fully_funded": "Financiada por completo",
+          "repaid": "Pagada",
+          "defaulted": "Incumplida",
+          "cancelled": "Cancelada"
+        }
       }
     },
     "searchAria": "Buscar en el mercado",
@@ -904,40 +914,98 @@
     "connectTitle": "Conecta tu billetera",
     "connectDesc": "Conéctate para ver el análisis de tu portafolio",
     "range": "Rango:",
-  "filters": {
-    "all": "Todos",
-    "allRegions": "Todas las regiones",
-    "allCategories": "Todas las categorías",
-    "riskLabel": "Riesgo:",
-    "regionLabel": "Región:",
-    "categoryLabel": "Categoría:",
-    "periodLabel": "Periodo:",
-    "clear": "Limpiar",
-    "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
-    "jurisdictions": { "NG": "Nigeria", "KE": "Kenia", "GH": "Ghana", "ZA": "Sudáfrica", "IN": "India", "BR": "Brasil" },
-    "categories": { "trade": "Comercio", "services": "Servicios", "manufacturing": "Manufactura", "retail": "Venta minorista" }
-  },
-  "filterSummary": {
-    "riskTier": "Riesgo {tier}",
-    "customRange": "rango personalizado",
-    "ytd": "año hasta la fecha",
-    "allTime": "todo el periodo",
-    "lastDays": "últimos {days, plural, one {# día} other {# días}}",
-    "allData": "tu portafolio",
-    "separator": ", ",
-    "summary": "Datos de {filters} ({period})"
-  },
-  "presets": { "days7": "7 días", "days30": "30 días", "days90": "90 días", "year": "1 año", "ytd": "Año hasta la fecha", "all": "Todo el periodo", "custom": "Personalizado", "apply": "Aplicar" },
-  "validation": { "invalidRange": "La fecha inicial debe ser anterior a la fecha final" },
-  "chartA11y": { "empty": "{title}. No hay datos disponibles.", "series": "{title}. {count, plural, one {# punto de datos} other {# puntos de datos}}: {points}.", "distribution": "{title}. {count, plural, one {# segmento} other {# segmentos}}: {segments}.", "segment": "{name}: {value}", "separator": "; ", "variancePoint": "{month}: esperado {expected}, realizado {realized}", "treemapSummary": "{title}. Total: {total} en {count, plural, one {# nivel de riesgo} other {# niveles de riesgo}}. {groups}.", "treemapGroup": "{group}: {value}, {percent} de la cartera, incluidos {children}", "treemapLeaf": "{name} {value} ({percent} del grupo)" },
-  "charts": {
-    "titles": { "portfolio": "Crecimiento de la cartera", "yield": "Rendimiento a lo largo del tiempo", "risk": "Distribución del riesgo", "monthly": "Rendimientos mensuales", "allocation": "Mapa de asignación", "benchmark": "Comparación con referencia" },
-    "series": { "value": "Valor", "yield": "Rendimiento", "allocation": "Asignación", "return": "Retorno", "portfolio": "Cartera" },
-    "empty": { "portfolio": "No hay datos de cartera", "yield": "No hay datos de rendimiento", "risk": "No hay datos de riesgo", "monthly": "No hay datos de rendimiento mensual", "allocation": "No hay datos de asignación", "benchmark": "No hay datos de referencia" },
-    "columns": { "month": "Mes", "value": "Valor", "yield": "Rendimiento", "riskTier": "Nivel de riesgo", "allocation": "Asignación", "return": "Retorno" },
-    "exporting": "Exportando…",
-    "exportError": "No se pudo exportar {chart}. Inténtalo de nuevo."
-  },
+    "filters": {
+      "all": "Todos",
+      "allRegions": "Todas las regiones",
+      "allCategories": "Todas las categorías",
+      "riskLabel": "Riesgo:",
+      "regionLabel": "Región:",
+      "categoryLabel": "Categoría:",
+      "periodLabel": "Periodo:",
+      "clear": "Limpiar",
+      "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
+      "jurisdictions": {
+        "NG": "Nigeria",
+        "KE": "Kenia",
+        "GH": "Ghana",
+        "ZA": "Sudáfrica",
+        "IN": "India",
+        "BR": "Brasil"
+      },
+      "categories": {
+        "trade": "Comercio",
+        "services": "Servicios",
+        "manufacturing": "Manufactura",
+        "retail": "Venta minorista"
+      }
+    },
+    "filterSummary": {
+      "riskTier": "Riesgo {tier}",
+      "customRange": "rango personalizado",
+      "ytd": "año hasta la fecha",
+      "allTime": "todo el periodo",
+      "lastDays": "últimos {days, plural, one {# día} other {# días}}",
+      "allData": "tu portafolio",
+      "separator": ", ",
+      "summary": "Datos de {filters} ({period})"
+    },
+    "presets": {
+      "days7": "7 días",
+      "days30": "30 días",
+      "days90": "90 días",
+      "year": "1 año",
+      "ytd": "Año hasta la fecha",
+      "all": "Todo el periodo",
+      "custom": "Personalizado",
+      "apply": "Aplicar"
+    },
+    "validation": { "invalidRange": "La fecha inicial debe ser anterior a la fecha final" },
+    "chartA11y": {
+      "empty": "{title}. No hay datos disponibles.",
+      "series": "{title}. {count, plural, one {# punto de datos} other {# puntos de datos}}: {points}.",
+      "distribution": "{title}. {count, plural, one {# segmento} other {# segmentos}}: {segments}.",
+      "segment": "{name}: {value}",
+      "separator": "; ",
+      "variancePoint": "{month}: esperado {expected}, realizado {realized}",
+      "treemapSummary": "{title}. Total: {total} en {count, plural, one {# nivel de riesgo} other {# niveles de riesgo}}. {groups}.",
+      "treemapGroup": "{group}: {value}, {percent} de la cartera, incluidos {children}",
+      "treemapLeaf": "{name} {value} ({percent} del grupo)"
+    },
+    "charts": {
+      "titles": {
+        "portfolio": "Crecimiento de la cartera",
+        "yield": "Rendimiento a lo largo del tiempo",
+        "risk": "Distribución del riesgo",
+        "monthly": "Rendimientos mensuales",
+        "allocation": "Mapa de asignación",
+        "benchmark": "Comparación con referencia"
+      },
+      "series": {
+        "value": "Valor",
+        "yield": "Rendimiento",
+        "allocation": "Asignación",
+        "return": "Retorno",
+        "portfolio": "Cartera"
+      },
+      "empty": {
+        "portfolio": "No hay datos de cartera",
+        "yield": "No hay datos de rendimiento",
+        "risk": "No hay datos de riesgo",
+        "monthly": "No hay datos de rendimiento mensual",
+        "allocation": "No hay datos de asignación",
+        "benchmark": "No hay datos de referencia"
+      },
+      "columns": {
+        "month": "Mes",
+        "value": "Valor",
+        "yield": "Rendimiento",
+        "riskTier": "Nivel de riesgo",
+        "allocation": "Asignación",
+        "return": "Retorno"
+      },
+      "exporting": "Exportando…",
+      "exportError": "No se pudo exportar {chart}. Inténtalo de nuevo."
+    },
     "exportPortfolio": "Exportar CSV de Portafolio",
     "exportYield": "Exportar CSV de Rendimiento",
     "stats": {
@@ -1305,6 +1373,9 @@
       "imported": "Preferencias importadas.",
       "importedWithSkipped": "Preferencias importadas. Libreta de direcciones: {added, plural, one {# entrada añadida} other {# entradas añadidas}}, {skipped, plural, one {# omitida} other {# omitidas}} (no válidas, duplicadas o por encima del límite de {max}).",
       "importedWithoutAddressBook": "Preferencias importadas, pero la libreta de direcciones de este archivo no es válida y se omitió.",
+      "invalidFormat": "Esta no es una copia de seguridad válida de preferencias cifradas.",
+      "wrongPassphrase": "La frase de contraseña no es correcta.",
+      "corrupt": "La copia de seguridad cifrada está dañada o fue manipulada.",
       "importFailed": "No se pudo importar. Revisa el archivo y la frase de contraseña."
     },
     "notifications": {

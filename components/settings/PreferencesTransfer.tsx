@@ -16,7 +16,11 @@ import { Input } from "@/components/ui/input";
 import { useSettingsStore, sanitizeSettings } from "@/store/settingsStore";
 import { useWalletStore } from "@/store";
 import { importAddressBook, MAX_IMPORT_ENTRIES } from "@/lib/addressBookImport";
-import { decryptPreferences, encryptPreferences } from "@/lib/preferencesCrypto";
+import {
+  decryptPreferences,
+  encryptPreferences,
+  isPreferencesCryptoError,
+} from "@/lib/preferencesCrypto";
 
 const MIN_PASSPHRASE_LENGTH = 8;
 
@@ -35,10 +39,9 @@ const STATUS_CLASSES = {
  */
 function importEntries(addressBook: unknown): { added: number; skipped: number } | null {
   const store = useWalletStore.getState();
-  const { imported, rejected, warnings } = importAddressBook(
-    JSON.stringify({ addressBook }),
-    { existingAddresses: store.addressBook.map((entry) => entry.address) },
-  );
+  const { imported, rejected, warnings } = importAddressBook(JSON.stringify({ addressBook }), {
+    existingAddresses: store.addressBook.map((entry) => entry.address),
+  });
   if (imported.length === 0 && rejected.length === 0 && warnings.length > 0) return null;
   for (const { address, label } of imported) store.addAddressBookEntry(address, label);
   return { added: imported.length, skipped: rejected.length };
@@ -64,7 +67,7 @@ export function PreferencesTransfer() {
         .addressBook.map(({ address, label }) => ({ address, label }));
       const encrypted = await encryptPreferences(
         { settings: { notifications, tour, concentration }, addressBook },
-        passphrase,
+        passphrase
       );
       const blob = new Blob([JSON.stringify(encrypted)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -110,8 +113,18 @@ export function PreferencesTransfer() {
       } else {
         setStatus({ kind: "success", message: t("imported") });
       }
-    } catch {
-      setStatus({ kind: "error", message: t("importFailed") });
+    } catch (error) {
+      if (isPreferencesCryptoError(error)) {
+        const messageKey =
+          error.code === "invalid-format"
+            ? "invalidFormat"
+            : error.code === "wrong-passphrase"
+              ? "wrongPassphrase"
+              : "corrupt";
+        setStatus({ kind: "error", message: t(messageKey) });
+      } else {
+        setStatus({ kind: "error", message: t("importFailed") });
+      }
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -137,11 +150,7 @@ export function PreferencesTransfer() {
       />
 
       <div className="flex flex-wrap gap-3">
-        <Button
-          variant="outline"
-          onClick={handleExport}
-          disabled={!passphraseValid || busy}
-        >
+        <Button variant="outline" onClick={handleExport} disabled={!passphraseValid || busy}>
           <Download className="mr-2 h-4 w-4" aria-hidden="true" />
           {t("export")}
         </Button>

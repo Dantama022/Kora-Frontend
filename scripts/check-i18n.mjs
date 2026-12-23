@@ -96,6 +96,55 @@ function collectKeys(obj, prefix = "") {
   return keys;
 }
 
+function findNestedFlatCollisions(obj, prefix = "") {
+  const objectPaths = new Set();
+  const leafPaths = new Set();
+  function walk(value, parent = "") {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return;
+    for (const [key, val] of Object.entries(value)) {
+      const fullKey = parent ? `${parent}.${key}` : key;
+      if (val !== null && typeof val === "object" && !Array.isArray(val)) {
+        objectPaths.add(fullKey);
+        walk(val, fullKey);
+      } else {
+        leafPaths.add(fullKey);
+      }
+    }
+  }
+  walk(obj, prefix);
+  const collisions = [];
+  for (const key of objectPaths) {
+    if (leafPaths.has(key)) collisions.push(key);
+  }
+  return collisions.sort();
+}
+
+function readPath(obj, path) {
+  return path
+    .split(".")
+    .reduce((acc, part) => (acc && typeof acc === "object" ? acc[part] : undefined), obj);
+}
+
+function findInvalidValues(obj, prefix = "") {
+  const invalid = [];
+  for (const [key, val] of Object.entries(obj)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    if (val !== null && typeof val === "object" && !Array.isArray(val)) {
+      invalid.push(...findInvalidValues(val, fullKey));
+    } else if (Array.isArray(val)) {
+      if (
+        val.length === 0 ||
+        val.some((entry) => typeof entry !== "string" || entry.trim().length === 0)
+      ) {
+        invalid.push(fullKey);
+      }
+    } else if (typeof val !== "string" || val.trim().length === 0) {
+      invalid.push(fullKey);
+    }
+  }
+  return invalid;
+}
+
 function loadJson(locale) {
   const path = join(MESSAGES_DIR, `${locale}.json`);
   try {
@@ -218,6 +267,19 @@ const strict = args.includes("--strict");
 
 const en = loadJson("en");
 const enKeys = new Set(collectKeys(en));
+let exitCode = 0;
+
+const enCollisions = findNestedFlatCollisions(en);
+if (enCollisions.length > 0) {
+  console.error(`\n❌  en.json: nested/flat key collisions: ${enCollisions.join(", ")}`);
+  exitCode = 1;
+}
+const invalidEnValues = findInvalidValues(en);
+if (invalidEnValues.length > 0) {
+  console.error(`\n❌  en.json: empty or invalid translation values:`);
+  for (const key of invalidEnValues) console.error(`     - ${key}`);
+  exitCode = 1;
+}
 
 let totalMissing = 0;
 let totalExtra = 0;
@@ -225,6 +287,17 @@ let totalExtra = 0;
 for (const locale of LOCALES) {
   const messages = loadJson(locale);
   const localeKeys = new Set(collectKeys(messages));
+  const collisions = findNestedFlatCollisions(messages);
+  if (collisions.length > 0) {
+    console.error(`\n❌  ${locale}: nested/flat key collisions: ${collisions.join(", ")}`);
+    exitCode = 1;
+  }
+  const invalidValues = findInvalidValues(messages);
+  if (invalidValues.length > 0) {
+    console.error(`\n❌  ${locale}: empty or invalid translation values:`);
+    for (const key of invalidValues) console.error(`     - ${key}`);
+    exitCode = 1;
+  }
 
   const missing = [...enKeys].filter((k) => !localeKeys.has(k));
   const extra = [...localeKeys].filter((k) => !enKeys.has(k));
@@ -249,22 +322,22 @@ for (const locale of LOCALES) {
   }
 }
 
-let exitCode = 0;
 let unusedKeys = [];
 
 if (totalMissing > 0) {
   console.error(
     `\n❌  i18n check failed: ${totalMissing} missing key(s) across locale files.\n` +
-    `   Add the missing keys to the relevant locale files and re-run.\n`
+      `   Add the missing keys to the relevant locale files and re-run.\n`
   );
   exitCode = 1;
 }
 
 if (totalExtra > 0) {
-  console.warn(
-    `\n⚠️   i18n check passed with warnings: ${totalExtra} extra key(s) found.\n` +
-    `   Consider removing orphaned keys or adding them to en.json.\n`
+  console.error(
+    `\n❌  i18n check failed: ${totalExtra} extra key(s) found.\n` +
+      `   Consider removing orphaned keys or adding them to en.json.\n`
   );
+  exitCode = 1;
 }
 
 // ── Unused-key detection ──────────────────────────────────────
@@ -287,7 +360,7 @@ if (doUnused) {
     if (strict) {
       console.error(
         `❌  Unused-key check failed: ${unusedKeys.length} unused key(s) found.\n` +
-        `   Remove the keys or add them to ALLOWLIST_PREFIXES in scripts/check-i18n.mjs.\n`
+          `   Remove the keys or add them to ALLOWLIST_PREFIXES in scripts/check-i18n.mjs.\n`
       );
       exitCode = 1;
     } else {

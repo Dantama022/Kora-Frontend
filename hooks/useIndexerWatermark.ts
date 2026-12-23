@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { indexerClient } from "@/lib/stellar/indexerClient";
+import { getIndexerFreshness, INDEXER_STALE_AFTER_MS } from "@/lib/stellar/indexerFreshness";
 
 /** Indexer data older than this is considered stale. */
-export const INDEXER_STALE_THRESHOLD_MS = 2 * 60_000;
+export const INDEXER_STALE_THRESHOLD_MS = INDEXER_STALE_AFTER_MS;
 
 const POLL_INTERVAL_MS = 15_000;
 
@@ -27,7 +28,7 @@ export function useIndexerWatermark(): IndexerWatermark {
   }, []);
 
   const { ledger, syncedAt } = indexerClient.getSyncWatermark();
-  const isStale = syncedAt !== null && now - syncedAt > INDEXER_STALE_THRESHOLD_MS;
+  const freshness = getIndexerFreshness(syncedAt, now, INDEXER_STALE_THRESHOLD_MS);
 
-  return { ledger, syncedAt, isStale };
+  return { ledger, syncedAt: freshness.lastSyncedAt, isStale: freshness.isStale };
 }
