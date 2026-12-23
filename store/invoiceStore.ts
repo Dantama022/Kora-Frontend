@@ -451,6 +451,56 @@ export function buildPresetArtifact(presets: SavedMarketplacePreset[]): string {
   return JSON.stringify({ version: PRESET_ARTIFACT_VERSION, presets });
 }
 
+export const INVOICE_STORE_VERSION = 1;
+
+/** Validate persisted presets using the existing preset validator; invalid entries are dropped. */
+export function sanitizeSavedPresets(value: unknown): SavedMarketplacePreset[] {
+  if (!Array.isArray(value)) return [];
+  const out: SavedMarketplacePreset[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    const clean = sanitizePreset(item);
+    if (!clean) continue;
+    if (seen.has(clean.id)) continue;
+    out.push(clean);
+    if (out.length >= MAX_SAVED_PRESETS) break;
+  }
+  return out;
+}
+
+export function migrateInvoicePersistedState(persisted: unknown, version: number) {
+  // Unknown future version → reset to safe defaults.
+  if (version > INVOICE_STORE_VERSION) {
+    return {
+      watchedInvoiceIds: [],
+      savedPresets: [],
+      comparisonList: [],
+      invoiceDraft: null,
+    };
+  }
+
+  const raw =
+    persisted !== null && typeof persisted === "object" && !Array.isArray(persisted)
+      ? (persisted as Record<string, unknown>)
+      : {};
+
+  const watchedInvoiceIds = Array.isArray(raw.watchedInvoiceIds)
+    ? raw.watchedInvoiceIds.filter((x): x is string => typeof x === "string").slice(0, MAX_WATCHLIST_ITEMS)
+    : [];
+
+  const savedPresets = sanitizeSavedPresets(raw.savedPresets);
+  const comparisonList = normalizeComparisonList(
+    Array.isArray(raw.comparisonList)
+      ? raw.comparisonList.filter((x): x is string => typeof x === "string")
+      : []
+  );
+
+  // Draft may exist in legacy/other payloads; validate it (drops invalid dates).
+  const invoiceDraft = sanitizeInvoiceDraftEnvelope(raw.invoiceDraft);
+
+  return { watchedInvoiceIds, savedPresets, comparisonList, invoiceDraft };
+}
+
 /**
  * Merge imported presets into existing ones without wiping unrelated state.
  * Same-id presets are skipped; duplicate names get a numeric suffix.
@@ -490,15 +540,72 @@ export function mergePresets(
 
 const INVOICE_DRAFT_STORAGE_KEY = "kora.invoice.wizard.draft";
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isValidDateString(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  // Accept YYYY-MM-DD and full ISO timestamps.
+  if (!/^\d{4}-\d{2}-\d{2}(T.*)?$/.test(trimmed)) return false;
+  const t = Date.parse(trimmed);
+  return Number.isFinite(t);
+}
+
+export function sanitizeInvoiceDraftData(value: unknown): InvoiceCreateDraft | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+
+  // Drop drafts carrying an invalid date (edge case: corrupt/partial writes).
+  for (const key of ["issueDate", "dueDate", "listingExpiryDate"] as const) {
+    if (key in v && v[key] !== undefined && v[key] !== null && v[key] !== "") {
+      if (!isValidDateString(v[key])) return null;
+    }
+  }
+
+  const out: InvoiceCreateDraft = {};
+  if (typeof v.invoiceNumber === "string") out.invoiceNumber = v.invoiceNumber;
+  if (typeof v.debtorName === "string") out.debtorName = v.debtorName;
+  if (typeof v.debtorEmail === "string") out.debtorEmail = v.debtorEmail;
+  if (typeof v.amount === "number" && Number.isFinite(v.amount)) out.amount = v.amount;
+  if (v.currency === "USDC" || v.currency === "EURC" || v.currency === "XLM") out.currency = v.currency;
+  if (typeof v.issueDate === "string" && v.issueDate.trim()) out.issueDate = v.issueDate;
+  if (typeof v.dueDate === "string" && v.dueDate.trim()) out.dueDate = v.dueDate;
+  if (typeof v.description === "string") out.description = v.description;
+  if (isFiniteNumber(v.discountRate)) out.discountRate = v.discountRate;
+  if (isFiniteNumber(v.minInvestment)) out.minInvestment = v.minInvestment;
+  if (typeof v.listingExpiryDate === "string" && v.listingExpiryDate.trim()) {
+    out.listingExpiryDate = v.listingExpiryDate;
+  }
+  // Preserve any additional schema fields as-is when they are primitive/benign;
+  // validation of business rules belongs to the wizard schema.
+  for (const [k, val] of Object.entries(v)) {
+    if (!(k in out) && (typeof val === "string" || typeof val === "number" || typeof val === "boolean")) {
+      (out as Record<string, unknown>)[k] = val;
+    }
+  }
+  return out;
+}
+
+export function sanitizeInvoiceDraftEnvelope(value: unknown): InvoiceDraftEnvelope | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (!isFiniteNumber(v.version) || v.version < 0) return null;
+  if (typeof v.updatedAt !== "string" || !v.updatedAt) return null;
+  if (!isValidDateString(v.updatedAt)) return null;
+  const data = sanitizeInvoiceDraftData(v.data);
+  if (!data) return null;
+  return {
+    data,
+    version: Math.floor(v.version),
+    updatedAt: v.updatedAt,
+  };
+}
+
 function isDraftEnvelope(value: unknown): value is InvoiceDraftEnvelope {
-  if (!value || typeof value !== "object") return false;
-  const v = value as Partial<InvoiceDraftEnvelope>;
-  return (
-    typeof v.version === "number" &&
-    typeof v.updatedAt === "string" &&
-    !!v.data &&
-    typeof v.data === "object"
-  );
+  return sanitizeInvoiceDraftEnvelope(value) !== null;
 }
 
 /** Read the persisted wizard draft envelope, tolerating corrupt/partial writes. */
@@ -507,7 +614,7 @@ export function readPersistedInvoiceDraft(): InvoiceDraftEnvelope | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
-    return isDraftEnvelope(parsed) ? parsed : null;
+    return sanitizeInvoiceDraftEnvelope(parsed);
   } catch {
     return null;
   }
@@ -784,12 +891,14 @@ export const useInvoiceStore = create<InvoiceStoreState>()(
     }),
     {
       name: "kora-invoice-store",
+      version: INVOICE_STORE_VERSION,
       storage: createPersistentJSONStorage(),
       partialize: (state) => ({
         watchedInvoiceIds: state.watchedInvoiceIds,
         savedPresets: state.savedPresets,
         comparisonList: normalizeComparisonList(state.comparisonList),
       }),
+      migrate: (persisted, version) => migrateInvoicePersistedState(persisted, version) as any,
     }
   )
 );

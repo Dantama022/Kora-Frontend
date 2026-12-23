@@ -24,6 +24,11 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { MOCK_ADDRESS } from "./helpers/mock-wallet";
 import { MOCK_EMPTY_INVOICES } from "./helpers/mock-invoices";
+import {
+  PORTFOLIO_EXPORT_HEADERS,
+  portfolioExportFilename,
+  portfolioPdfFilename,
+} from "../lib/portfolioExport";
 
 // ── Shared wallet injection ───────────────────────────────────────────────────
 
@@ -371,4 +376,44 @@ test.describe("Investor Dashboard — connected", () => {
   });
 });
 
+test.describe("Investor Dashboard — CSV/PDF export", () => {
+  test.beforeEach(async ({ context }) => {
+    await injectConnectedWallet(context);
+  });
 
+  test("exports CSV and PDF with expected filenames and localized CSV headers (es)", async ({
+    page,
+  }) => {
+    await page.goto("/es/dashboard/investor");
+    await page.waitForSelector('[data-testid="export-csv-btn"]', { timeout: 15_000 });
+
+    const csvBtn = page.getByTestId("export-csv-btn");
+    const pdfBtn = page.getByTestId("export-pdf-btn");
+    await expect(csvBtn).toBeEnabled();
+    await expect(pdfBtn).toBeEnabled();
+
+    const expectedCsvName = portfolioExportFilename(new Date());
+    const expectedPdfName = `${portfolioPdfFilename(new Date())}.pdf`;
+    const expectedHeaderRow = PORTFOLIO_EXPORT_HEADERS.join(",");
+
+    const [csvDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      csvBtn.click(),
+    ]);
+    expect(csvDownload.suggestedFilename()).toBe(expectedCsvName);
+
+    const csvPath = await csvDownload.path();
+    expect(csvPath).toBeTruthy();
+    const fs = await import("fs/promises");
+    const csvContent = await fs.readFile(csvPath!, "utf-8");
+    const headerRow = csvContent.split(/\r?\n/)[0];
+    // Active locale is es; assert the CSV header row is emitted.
+    expect(headerRow).toBe(expectedHeaderRow);
+
+    const [pdfDownload] = await Promise.all([
+      page.waitForEvent("download", { timeout: 30_000 }),
+      pdfBtn.click(),
+    ]);
+    expect(pdfDownload.suggestedFilename()).toBe(expectedPdfName);
+  });
+});

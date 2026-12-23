@@ -158,3 +158,52 @@ test.describe("settings page", () => {
     );
   });
 });
+
+test.describe("address book", () => {
+  test("adds, rejects invalid/duplicate, enforces label length, persists across reload, and removes", async ({ page }) => {
+    await installMockWallet(page);
+    await connectMockWallet(page);
+    await page.goto("/settings");
+
+    await page.getByRole("button", { name: /address book/i }).click();
+    const dialog = page.getByRole("dialog", { name: /address book/i });
+    await expect(dialog).toBeVisible();
+
+    const validAddress = "GDFEAXG4RRTEK4J6Q3MRCTKHWYLLVM4J37YG3LUDZL2MRUHIU3C3CD2U";
+
+    // Reject invalid address.
+    await dialog.locator("#ab-address").fill("not-a-stellar-address");
+    await dialog.locator("#ab-address").blur();
+    await expect(dialog.getByText(/invalid stellar address format/i)).toBeVisible();
+
+    // Add valid address with a label (label length limit enforced).
+    await dialog.locator("#ab-address").fill(validAddress);
+    const longLabel = "L".repeat(80);
+    await dialog.locator("#ab-label").fill(longLabel);
+    await expect(dialog.locator("#ab-label")).toHaveValue("L".repeat(64));
+    await dialog.getByRole("button", { name: /add to address book/i }).click();
+
+    await expect(dialog.getByText("L".repeat(64))).toBeVisible();
+    await expect(dialog.getByText(validAddress.slice(0, 4))).toBeVisible();
+
+    // Duplicate address rejected (no second entry added).
+    await dialog.locator("#ab-address").fill(validAddress);
+    await dialog.locator("#ab-label").fill("Duplicate label");
+    await dialog.getByRole("button", { name: /add to address book/i }).click();
+    await expect(dialog.getByText("Duplicate label")).toHaveCount(0);
+    await expect(dialog.getByText("L".repeat(64))).toHaveCount(1);
+
+    // Persists across reload.
+    await page.reload();
+    await page.getByRole("button", { name: /address book/i }).click();
+    const reopened = page.getByRole("dialog", { name: /address book/i });
+    await expect(reopened).toBeVisible();
+    await expect(reopened.getByText("L".repeat(64))).toBeVisible();
+
+    // Remove entry.
+    await reopened.getByRole("button", { name: /delete/i }).first().click();
+    await reopened.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(reopened.getByText("L".repeat(64))).toHaveCount(0);
+    await expect(reopened.getByText(/no saved addresses/i)).toBeVisible();
+  });
+});

@@ -63,6 +63,8 @@ vi.mock("next-intl", () => ({
 vi.mock("@/lib/xdrDraftQueue", () => ({
   listQueuedXdrDrafts: vi.fn(),
   removeQueuedXdrDraft: vi.fn(),
+  updateDraftAttempts: vi.fn(),
+  inspectSignedXdrEnvelope: vi.fn(() => ({ status: "pending" })),
 }));
 
 // lib/stellar/client — submitTransaction mocked
@@ -616,11 +618,10 @@ describe("error status", () => {
     );
   });
 
-  it("retry button is shown again after an error (online)", async () => {
+  it("shows backoff countdown after an error (online)", async () => {
     await triggerError("err3", "fail");
-    // Draft is now in error state which is retryable — button should reappear
     await waitFor(() =>
-      expect(screen.getByTestId("retry-draft-button")).toBeInTheDocument(),
+      expect(screen.getByTestId("backoff-countdown")).toBeInTheDocument(),
     );
   });
 });

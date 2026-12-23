@@ -641,7 +641,10 @@ describe("exportCsv", () => {
     mockElement = {
       href: "",
       download: "",
+      style: { display: "" },
       click: mockClick,
+      remove: vi.fn(),
+      parentNode: null,
     };
 
     vi.stubGlobal("URL", {
@@ -651,6 +654,7 @@ describe("exportCsv", () => {
 
     vi.stubGlobal("document", {
       createElement: vi.fn(() => mockElement),
+      body: { appendChild: vi.fn(), removeChild: vi.fn() },
     });
   });
 
@@ -663,7 +667,7 @@ describe("exportCsv", () => {
     expect(document.createElement).not.toHaveBeenCalled();
   });
 
-  it("converts rows to CSV and triggers download", () => {
+  it("converts rows to CSV and triggers download", async () => {
     const rows = [
       { name: "Alice", age: 30 },
       { name: "Bob", age: 25 },
@@ -676,7 +680,9 @@ describe("exportCsv", () => {
     expect(mockElement.download).toBe("test.csv");
     expect(mockElement.href).toBe("blob:mock-url");
     expect(mockClick).toHaveBeenCalled();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock-url");
+    await vi.waitFor(() => {
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock-url");
+    });
   });
 
   it("escapes values containing commas, quotes, and newlines", () => {

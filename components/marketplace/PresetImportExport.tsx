@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { downloadBlob } from "@/lib/export";
 import {
   checkPresetImportFile,
   MAX_PRESET_IMPORT_BYTES,
@@ -27,12 +28,7 @@ export default function PresetImportExport() {
 
   const handleExportFile = () => {
     const blob = new Blob([exportPresetsText()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "kora-marketplace-presets.json";
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, "kora-marketplace-presets.json");
     setMessage({ kind: "ok", text: `Exported ${presetCount} preset(s) to file.` });
   };
 

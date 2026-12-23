@@ -26,6 +26,7 @@ import type {
 } from "@/lib/portfolioAllocation";
 import { BENCHMARK_DISCLOSURE, getBenchmarkConfig, type BenchmarkConfig } from "@/lib/benchmarks";
 import { TOOLTIP_STYLE } from "@/components/analytics/chartPrimitives";
+import { describeDistribution, describeSeries } from "@/lib/chartA11y";
 
 // ─── Code-splitting (Issue #1264) ────────────────────────────────────────────
 //
@@ -99,35 +100,6 @@ function ChartSkeleton({ height = 220 }: { height?: number }) {
 // SVG's internals — hundreds of <path>/<g> nodes that are meaningless read
 // aloud — into a single labelled node, which is the WAI-ARIA recommended
 // pattern for a data graphic with a text alternative.
-
-/** Render a time series as a sentence: title, point count, then every value. */
-function describeSeries<T extends object>(
-  title: string,
-  rows: T[],
-  labelKey: keyof T,
-  valueKey: keyof T,
-  format: (value: number) => string,
-  t: ReturnType<typeof useTranslations<"analytics">>,
-  formatLabel: (value: string) => string = (value) => value
-): string {
-  if (rows.length === 0) return t("chartA11y.empty", { title });
-  const points = rows
-    .map((row) => `${formatLabel(String(row[labelKey]))}: ${format(Number(row[valueKey]))}`)
-    .join(t("chartA11y.separator"));
-  return t("chartA11y.series", { title, count: rows.length, points });
-}
-
-/** Render a proportional breakdown as a sentence. */
-function describeDistribution(
-  title: string,
-  slices: Array<{ name: string; value: number }>,
-  format: (value: number) => string,
-  t: ReturnType<typeof useTranslations<"analytics">>
-): string {
-  if (slices.length === 0) return t("chartA11y.empty", { title });
-  const segments = slices.map((s) => t("chartA11y.segment", { name: s.name, value: format(s.value) })).join(t("chartA11y.separator"));
-  return t("chartA11y.distribution", { title, count: slices.length, segments });
-}
 
 /**
  * Wraps a chart in a single labelled node so assistive tech announces the

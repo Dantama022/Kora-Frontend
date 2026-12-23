@@ -409,8 +409,9 @@ export function AddressBook({ onClose, onSelect }: { onClose?: () => void; onSel
                   id="ab-label"
                   placeholder={t("labelPlaceholder")}
                   value={label}
-                  onChange={(e) => setLabel(e.target.value)}
+                  onChange={(e) => setLabel(e.target.value.slice(0, 64))}
                   onKeyDown={handleAddKeyDown}
+                  maxLength={64}
                 />
               </div>
               <Button type="submit" disabled={!addr} aria-label={t("addButton")}>
@@ -559,9 +560,10 @@ export function AddressBook({ onClose, onSelect }: { onClose?: () => void; onSel
                         <Input
                           id={`edit-label-${entry.id}`}
                           value={editLabel}
-                          onChange={(e) => setEditLabel(e.target.value)}
+                          onChange={(e) => setEditLabel(e.target.value.slice(0, 64))}
                           onKeyDown={handleEditKeyDown}
                           placeholder={t("labelPlaceholder")}
+                          maxLength={64}
                         />
                       </div>
                       <div className="flex items-center gap-1">

@@ -154,12 +154,49 @@ export function useNetworkStatus() {
     // keep the last known service health until then.
     if (!isOnline) return;
 
-    void performHealthCheck();
-    const interval = setInterval(() => {
-      void performHealthCheck();
-    }, HEALTH_CHECK_INTERVAL);
+    let interval: ReturnType<typeof setInterval> | null = null;
 
-    return () => clearInterval(interval);
+    const startPolling = () => {
+      if (interval) clearInterval(interval);
+      interval = setInterval(() => {
+        void performHealthCheck();
+      }, HEALTH_CHECK_INTERVAL);
+    };
+
+    const stopPolling = () => {
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        stopPolling();
+        return;
+      }
+      // Tab became visible again: refresh immediately, then resume interval.
+      void performHealthCheck();
+      startPolling();
+    };
+
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      // Hidden on mount: do not poll until visible.
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+      return () => {
+        stopPolling();
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      };
+    }
+
+    void performHealthCheck();
+    startPolling();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [isOnline, performHealthCheck]);
 
   const status: OverallNetworkStatus = isOnline ? health.overall : "offline";

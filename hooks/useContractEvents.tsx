@@ -39,6 +39,7 @@ const EVENT_TYPES: KoraEventType[] = [
   "invoice_funded",
   "invoice_repaid",
   "invoice_cancelled",
+  "yield_distributed",
 ];
 
 // ─── Cache invalidation ───────────────────────────────────────────────────────
@@ -58,6 +59,14 @@ export function invalidateCachesForEvent(
       queryKey: queryKeys.invoices.detail(event.tokenId),
     });
     queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+    if (event.type === "yield_distributed") {
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          Array.isArray(query.queryKey) &&
+          query.queryKey[0] === "invoices" &&
+          query.queryKey[1] === "positions",
+      });
+    }
     return;
   }
 
@@ -172,6 +181,21 @@ export function invalidateCachesForEvent(
         queryKey: queryKeys.invoices.detail(event.tokenId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+      break;
+
+    case "yield_distributed":
+      // Yield changes investor positions/portfolio totals; refresh position
+      // queries and invoice data so stale figures don't linger.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.invoices.detail(event.tokenId),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          Array.isArray(query.queryKey) &&
+          query.queryKey[0] === "invoices" &&
+          query.queryKey[1] === "positions",
+      });
       break;
   }
 }
@@ -300,6 +324,18 @@ export function useContractEvents(options: UseContractEventsOptions = {}) {
               <span className="font-semibold text-foreground">{t("invoiceCancelled")}</span>
               <span className="text-xs text-muted-foreground">
                 {t("invoiceCancelledDesc", { tokenId: event.tokenId })}
+              </span>
+            </div>,
+            { duration: 5000 }
+          );
+          break;
+
+        case "yield_distributed":
+          toast.success(
+            <div className="flex flex-col gap-0.5">
+              <span className="font-semibold text-foreground">{t("yieldDistributed")}</span>
+              <span className="text-xs text-muted-foreground">
+                {t("yieldDistributedDesc", { amount: amountStr, tokenId: event.tokenId })}
               </span>
             </div>,
             { duration: 5000 }

@@ -108,11 +108,59 @@ const clientSchema = z.object({
     .transform((v) => v === "true")
     .default("false"),
 
-  /** Enable invoice comparison features. Defaults to true. */
-  NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON: z
+  /** Enable invoice comparison features. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_COMPARISON: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /** Enable guided onboarding tour. Defaults to true (opt-out via "false"). */
+  NEXT_PUBLIC_ENABLE_ONBOARDING_TOUR: z
     .string()
     .transform((v) => v !== "false")
     .default("true"),
+
+  /** Enable batch cancel/repay actions in SME dashboard. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_BATCH_ACTIONS: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /** Gate invoice minting behind KYB verification. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_KYB_MINT_GATE: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /** Enable secondary market P2P trading route. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_SECONDARY_MARKET: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /** Enable category taxonomy preview panel. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_CATEGORY_TAXONOMY_PREVIEW: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /** Enable isolated test-components harness page. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_TEST_COMPONENTS: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /** Enable hardware wallet signing path. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_HW_WALLET_SIGNING: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /** Enable privacy-safe PWA install prompt analytics. Defaults to false. */
+  NEXT_PUBLIC_ENABLE_PWA_INSTALL_ANALYTICS: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
 
   /**
    * Optional USDC issuer address override.
@@ -208,6 +256,18 @@ const serverSchema = z.object({
   SYNAPS_WEBHOOK_SECRET: z.string().optional(),
 });
 
+const comparisonEnv =
+  process.env.NEXT_PUBLIC_ENABLE_COMPARISON ??
+  process.env.NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON;
+if (
+  process.env.NEXT_PUBLIC_ENABLE_COMPARISON === undefined &&
+  process.env.NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON !== undefined
+) {
+  console.warn(
+    "⚠️  NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON is deprecated; use NEXT_PUBLIC_ENABLE_COMPARISON instead."
+  );
+}
+
 const clientEnv = {
   NEXT_PUBLIC_STELLAR_NETWORK: process.env.NEXT_PUBLIC_STELLAR_NETWORK,
   NEXT_PUBLIC_STELLAR_RPC_URL: process.env.NEXT_PUBLIC_STELLAR_RPC_URL,
@@ -224,6 +284,22 @@ const clientEnv = {
   NEXT_PUBLIC_APP_DESCRIPTION: process.env.NEXT_PUBLIC_APP_DESCRIPTION,
   NEXT_PUBLIC_ENABLE_MOCK_DATA: process.env.NEXT_PUBLIC_ENABLE_MOCK_DATA,
   NEXT_PUBLIC_ENABLE_DEVTOOLS: process.env.NEXT_PUBLIC_ENABLE_DEVTOOLS,
+  NEXT_PUBLIC_ENABLE_COMPARISON: comparisonEnv,
+  NEXT_PUBLIC_ENABLE_ONBOARDING_TOUR:
+    process.env.NEXT_PUBLIC_ENABLE_ONBOARDING_TOUR,
+  NEXT_PUBLIC_ENABLE_BATCH_ACTIONS: process.env.NEXT_PUBLIC_ENABLE_BATCH_ACTIONS,
+  NEXT_PUBLIC_ENABLE_KYB_MINT_GATE:
+    process.env.NEXT_PUBLIC_ENABLE_KYB_MINT_GATE,
+  NEXT_PUBLIC_ENABLE_SECONDARY_MARKET:
+    process.env.NEXT_PUBLIC_ENABLE_SECONDARY_MARKET,
+  NEXT_PUBLIC_ENABLE_CATEGORY_TAXONOMY_PREVIEW:
+    process.env.NEXT_PUBLIC_ENABLE_CATEGORY_TAXONOMY_PREVIEW,
+  NEXT_PUBLIC_ENABLE_TEST_COMPONENTS:
+    process.env.NEXT_PUBLIC_ENABLE_TEST_COMPONENTS,
+  NEXT_PUBLIC_ENABLE_HW_WALLET_SIGNING:
+    process.env.NEXT_PUBLIC_ENABLE_HW_WALLET_SIGNING,
+  NEXT_PUBLIC_ENABLE_PWA_INSTALL_ANALYTICS:
+    process.env.NEXT_PUBLIC_ENABLE_PWA_INSTALL_ANALYTICS,
   NEXT_PUBLIC_KYC_FUND_THRESHOLD: process.env.NEXT_PUBLIC_KYC_FUND_THRESHOLD,
   NEXT_PUBLIC_USDC_ISSUER: process.env.NEXT_PUBLIC_USDC_ISSUER,
   NEXT_PUBLIC_USDC_ACQUIRE_URL: process.env.NEXT_PUBLIC_USDC_ACQUIRE_URL,

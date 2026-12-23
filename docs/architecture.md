@@ -183,7 +183,7 @@ characteristics:
 | Refetch timers | 2 min (backstop only) | disabled (`false`) |
 
 **Live mode is event-driven.** `useContractEvents` streams `invoice_funded` /
-`invoice_repaid` / `invoice_cancelled` and invalidates the affected query keys
+`invoice_repaid` / `invoice_cancelled` / `yield_distributed` and invalidates the affected query keys
 as they arrive, so timers are a safety net for a degraded stream rather than the
 primary freshness mechanism. The short 5 s `staleTime` exists so that an
 event-invalidated query refetches promptly instead of serving a stale entry.

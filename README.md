@@ -129,6 +129,16 @@ The Kora frontend uses a semantic Tailwind-based design system with CSS custom p
 
 See [docs/design-system.md](./docs/design-system.md) for the full guide.
 
+### Chart accessibility
+
+Every Recharts chart in `components/analytics/AnalyticsCharts.tsx` and
+`components/analytics/Charts.tsx` (including the marketplace APR histogram and
+risk-tier distribution) exposes a text alternative built from the
+`analytics.chartA11y` messages. Charts use `role="img"` with an `aria-label`
+summary; interactive widgets keep their controls available and add a
+visually-hidden summary. Empty datasets use `analytics.chartA11y.empty`, and
+the shared sentence helpers live in `lib/chartA11y.ts`.
+
 ---
 
 ## Documentation

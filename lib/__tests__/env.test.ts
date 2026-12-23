@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { FEATURE_FLAG_ENV_MAP } from "@/lib/featureFlags";
 
 const VALID_CONTRACT = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const ZERO_CONTRACT = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4";
@@ -129,6 +130,48 @@ describe("lib/env parseEnv", () => {
       expect(env.NEXT_PUBLIC_KYC_FUND_THRESHOLD).toBe(2500);
       expect(env.NEXT_PUBLIC_USDC_ACQUIRE_URL).toBe("https://example.com/bridge");
       expect(env.NEXT_PUBLIC_SECONDARY_MARKET_FEE_BPS).toBe(0);
+    });
+  });
+
+  describe("feature flag env schema parity (#1382)", () => {
+    it("includes every FEATURE_FLAG_ENV_MAP var in the env schema", async () => {
+      const env = await loadEnv();
+      for (const envVar of Object.values(FEATURE_FLAG_ENV_MAP)) {
+        expect(env).toHaveProperty(envVar);
+      }
+    });
+
+    it("accepts the deprecated NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON alias with a warning", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      setEnv({
+        ...REQUIRED_CLIENT,
+        PINATA_JWT: "jwt",
+        NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON: "true",
+      });
+
+      const env = await loadEnv();
+
+      expect(env.NEXT_PUBLIC_ENABLE_COMPARISON).toBe(true);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON is deprecated")
+      );
+    });
+
+    it("prefers NEXT_PUBLIC_ENABLE_COMPARISON when both are set", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      setEnv({
+        ...REQUIRED_CLIENT,
+        PINATA_JWT: "jwt",
+        NEXT_PUBLIC_ENABLE_COMPARISON: "false",
+        NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON: "true",
+      });
+
+      const env = await loadEnv();
+
+      expect(env.NEXT_PUBLIC_ENABLE_COMPARISON).toBe(false);
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining("NEXT_PUBLIC_ENABLE_INVOICE_COMPARISON is deprecated")
+      );
     });
   });
 

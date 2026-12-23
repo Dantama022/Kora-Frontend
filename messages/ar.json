@@ -338,7 +338,7 @@
       "selectAtLeastTwo": "حدد فاتورتين على الأقل للمقارنة",
       "openTable": "فتح جدول المقارنة",
       "maxReached": "تم بلوغ الحد الأقصى",
-      "limitReached": "المقارنة ممتلئة: الحد الأقصى {max} فواتير. أزل فاتورة لإضافة فاتورة أخرى."
+      "limitReached": "المقارنة ممتلئة: الحد الأقصى {max} فاتورة. أزل واحدة لإضافة أخرى."
     },
     "watchlist": {
       "ariaLabel": "قائمة مراقبة الفواتير",
@@ -715,7 +715,20 @@
   },
   "investorDashboard": {
     "positionReport": {
-      "printFailed": "تعذّر فتح نافذة الطباعة. جرّب متصفحًا آخر."
+      "printFailed": "تعذّر فتح نافذة الطباعة. جرّب متصفحًا آخر.",
+      "exportPdf": "تصدير بصيغة PDF",
+      "exportPdfLabel": "تصدير تفاصيل المركز بصيغة PDF",
+      "loadingLabel": "جارٍ تحميل تفاصيل المركز",
+      "investedAmount": "المبلغ المستثمر",
+      "expectedReturn": "العائد المتوقع",
+      "roi": "العائد على الاستثمار",
+      "status": "الحالة",
+      "investmentDate": "تاريخ الاستثمار",
+      "maturityDate": "تاريخ الاستحقاق",
+      "debtor": "المدين",
+      "amount": "المبلغ",
+      "apr": "معدل الفائدة السنوي",
+      "yieldEarned": "العائد المحقق"
     },
     "title": "لوحة المستثمر",
     "subtitle": "تتبع محفظة تمويل فواتيرك",
@@ -923,7 +936,14 @@
       "categoryLabel": "الفئة:",
       "periodLabel": "الفترة:",
       "clear": "مسح",
-      "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
+      "riskTiers": {
+        "AAA": "AAA",
+        "AA": "AA",
+        "A": "A",
+        "BBB": "BBB",
+        "BB": "BB",
+        "B": "B"
+      },
       "jurisdictions": {
         "NG": "نيجيريا",
         "KE": "كينيا",
@@ -959,7 +979,9 @@
       "custom": "مخصص",
       "apply": "تطبيق"
     },
-    "validation": { "invalidRange": "يجب أن يكون تاريخ البدء قبل تاريخ الانتهاء" },
+    "validation": {
+      "invalidRange": "يجب أن يكون تاريخ البدء قبل تاريخ الانتهاء"
+    },
     "chartA11y": {
       "empty": "{title}. لا تتوفر بيانات.",
       "series": "{title}. {count, plural, zero {لا توجد نقاط بيانات} one {نقطة بيانات واحدة} two {نقطتا بيانات} few {# نقاط بيانات} many {# نقطة بيانات} other {# نقطة بيانات}}: {points}.",
@@ -1004,7 +1026,26 @@
         "return": "العائد"
       },
       "exporting": "جارٍ التصدير…",
-      "exportError": "تعذّر تصدير {chart}. يُرجى المحاولة مرة أخرى."
+      "exportError": "تعذّر تصدير {chart}. يُرجى المحاولة مرة أخرى.",
+      "portfolioGrowth": "نمو المحفظة (USDC)",
+      "monthlyYield": "العائد الشهري المكتسب (USDC)",
+      "riskDistribution": "توزيع المخاطر",
+      "monthlyReturn": "معدل العائد الشهري (%)",
+      "noPositions": "لا توجد مراكز للتوزيع بعد",
+      "portfolioLabel": "المحفظة",
+      "yieldLabel": "العائد",
+      "allocationLabel": "التوزيع",
+      "returnLabel": "العائد",
+      "noAprDistribution": "لا تتوفر بيانات لتوزيع APR",
+      "aprHistogramAriaLabel": "الرسم البياني لتوزيع APR",
+      "aprYieldRanges": "نطاقات عائد APR",
+      "invoiceCount": "{count, plural, zero {لا توجد فواتير} one {فاتورة واحدة} two {فاتورتان} few {# فواتير} many {# فاتورة} other {# فاتورة}}",
+      "invoicesLabel": "الفواتير",
+      "noRiskTierData": "لا تتوفر بيانات لمستوى المخاطر",
+      "riskTierDistributionAriaLabel": "توزيع مستوى المخاطر",
+      "riskTierAllocation": "تخصيص مستوى المخاطر",
+      "clickToFilter": "انقر للتصفية",
+      "filterByRiskTier": "التصفية حسب مستوى المخاطر {tier}"
     },
     "exportPortfolio": "تصدير CSV للمحفظة",
     "exportYield": "تصدير CSV للعوائد",
@@ -1214,7 +1255,12 @@
     "retryExhaustedDesc": "تعذّر إرسال هذه المعاملة بعد 5 محاولات. انسخ الـ XDR الموقّع لإعادة الإرسال يدويًا، أو تجاهله.",
     "copyXdrAriaLabel": "نسخ الـ XDR الموقّع إلى الحافظة",
     "xdrCopied": "تم نسخ الـ XDR الموقّع إلى الحافظة",
-    "xdrCopyFailed": "فشل نسخ الـ XDR"
+    "xdrCopyFailed": "فشل نسخ الـ XDR",
+    "statusExpired": "منتهية الصلاحية",
+    "expiredResign": "منتهية الصلاحية — أعد توقيع هذه المعاملة قبل الإرسال.",
+    "expiredToast": "انتهت صلاحية هذه المعاملة الموقعة. يرجى إعادة توقيعها.",
+    "invalidXdr": "XDR موقّع غير صالح — تخلص منه وأعد التوقيع.",
+    "invalidToast": "هذه المعاملة في قائمة الانتظار غير صالحة. يرجى التخلص منها وإعادة توقيعها."
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -1373,10 +1419,10 @@
       "imported": "تم استيراد التفضيلات.",
       "importedWithSkipped": "تم استيراد التفضيلات. دفتر العناوين: {added, plural, zero {لم تتم إضافة أي إدخال} one {تمت إضافة إدخال واحد} two {تمت إضافة إدخالين} few {تمت إضافة # إدخالات} many {تمت إضافة # إدخالًا} other {تمت إضافة # إدخال}}، {skipped, plural, zero {ولم يتم تخطي أي إدخال} one {وتم تخطي إدخال واحد} two {وتم تخطي إدخالين} few {وتم تخطي # إدخالات} many {وتم تخطي # إدخالًا} other {وتم تخطي # إدخال}} (غير صالحة أو مكررة أو تتجاوز الحد البالغ {max}).",
       "importedWithoutAddressBook": "تم استيراد التفضيلات، لكن دفتر العناوين في هذا الملف غير صالح وتم تخطيه.",
+      "importFailed": "تعذّر الاستيراد. تحقق من الملف وعبارة المرور.",
       "invalidFormat": "هذه ليست نسخة احتياطية صالحة لتفضيلات مشفرة.",
       "wrongPassphrase": "عبارة المرور غير صحيحة.",
-      "corrupt": "النسخة الاحتياطية المشفرة تالفة أو تم العبث بها.",
-      "importFailed": "تعذّر الاستيراد. تحقق من الملف وعبارة المرور."
+      "corrupt": "النسخة الاحتياطية المشفرة تالفة أو تم العبث بها."
     },
     "notifications": {
       "sectionTitle": "تفضيلات الإشعارات",
@@ -1469,7 +1515,13 @@
     "pageSme": "فواتيري",
     "pageTransactions": "سجل المعاملات",
     "pageAnalytics": "التحليلات",
-    "synonyms": ["ربط المحفظة", "إنشاء فاتورة", "فصل المحفظة", "اختصارات", "اختصارات لوحة المفاتيح"]
+    "synonyms": [
+      "ربط المحفظة",
+      "إنشاء فاتورة",
+      "فصل المحفظة",
+      "اختصارات",
+      "اختصارات لوحة المفاتيح"
+    ]
   },
   "feedback": {
     "sendFeedback": "إرسال ملاحظات",
@@ -1630,7 +1682,9 @@
     "invoiceRepaid": "تم سداد الفاتورة",
     "invoiceRepaidDesc": "تم سداد الفاتورة رقم {tokenId} بالكامل",
     "invoiceCancelled": "تم إلغاء الفاتورة",
-    "invoiceCancelledDesc": "تم إلغاء الفاتورة رقم {tokenId}"
+    "invoiceCancelledDesc": "تم إلغاء الفاتورة رقم {tokenId}",
+    "yieldDistributed": "تم توزيع العائد",
+    "yieldDistributedDesc": "تم توزيع عائد {amount} · الفاتورة رقم {tokenId}"
   },
   "fileInput": {
     "validating": "جارٍ التحقق من ملف PDF…",
@@ -1972,6 +2026,10 @@
     }
   },
   "ui": {
+    "numberInput": {
+      "increment": "زيادة القيمة",
+      "decrement": "إنقاص القيمة"
+    },
     "select": {
       "loading": "جارٍ تحميل الخيارات…",
       "optionsLoaded": "{count, plural, =0 {لا توجد خيارات متاحة} one {خيار واحد متاح} two {خياران متاحان} few {# خيارات متاحة} many {# خيارًا متاحًا} other {# خيار متاح}}",
@@ -1979,6 +2037,6 @@
     }
   },
   "featureFlags": {
-    "featureDisabled": "هذه الميزة معطلة حاليًا ({flag})."
+    "featureDisabled": "هذه الميزة معطّلة حاليًا ({flag})."
   }
 }

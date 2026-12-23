@@ -15,7 +15,7 @@
  * locally-verified investor backwards on the first poll.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys, getInvalidationKeys } from "@/lib/queryKeys";
@@ -24,6 +24,8 @@ import type { KycStatus } from "@/lib/kycWebhook";
 
 /** Matches the KYC modal's own cadence; a webhook lands in seconds, not minutes. */
 export const KYC_POLL_INTERVAL_MS = 4_000;
+/** Bounded polling window after the KYC modal opens (ms). */
+export const KYC_MODAL_POLL_WINDOW_MS = 2 * 60_000;
 
 const VALID_STATUSES: readonly KycStatus[] = ["none", "pending", "verified", "rejected"];
 
@@ -59,6 +61,8 @@ export async function fetchKycStatus(address: string): Promise<KycStatusSnapshot
 interface UseKycStatusSyncOptions {
   /** Polling is active only while this is `true`. Defaults to `true`. */
   enabled?: boolean;
+  /** True while the KYC modal is open; starts a bounded polling window. */
+  modalOpen?: boolean;
   /** Called once each time the status transitions to `"verified"`. */
   onVerified?: () => void;
   /** Called on every applied transition, including rejected and pending. */
@@ -67,6 +71,7 @@ interface UseKycStatusSyncOptions {
 
 export function useKycStatusSync({
   enabled = true,
+  modalOpen = false,
   onVerified,
   onStatusChange,
 }: UseKycStatusSyncOptions = {}) {
@@ -81,19 +86,61 @@ export function useKycStatusSync({
   const onStatusChangeRef = useRef(onStatusChange);
   onStatusChangeRef.current = onStatusChange;
 
+  // Bounded window after the modal opens. When modal closes, window ends.
+  const [modalWindowUntil, setModalWindowUntil] = useState<number>(0);
+  useEffect(() => {
+    if (modalOpen) {
+      setModalWindowUntil(Date.now() + KYC_MODAL_POLL_WINDOW_MS);
+    } else {
+      setModalWindowUntil(0);
+    }
+  }, [modalOpen]);
+
+  // Reset polling window/state when wallet changes.
+  useEffect(() => {
+    setModalWindowUntil(0);
+  }, [address]);
+
   const active = enabled && Boolean(address);
+  const inModalWindow = modalOpen || modalWindowUntil > Date.now();
+  const shouldPoll = active && (kycStatus === "pending" || inModalWindow);
 
   const query = useQuery({
     queryKey: address ? queryKeys.kyc.status(address) : queryKeys.kyc.all,
     queryFn: () => fetchKycStatus(address as string),
     enabled: active,
-    // Stop hitting the endpoint once there is nothing left to wait for.
-    refetchInterval: (q) =>
-      q.state.data?.kycStatus === "verified" ? false : KYC_POLL_INTERVAL_MS,
+    // Poll only while pending or inside the bounded modal window; pause when hidden.
+    refetchInterval: (q) => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return false;
+      const status = q.state.data?.kycStatus ?? kycStatus;
+      if (status === "verified" || status === "rejected" || status === "none") {
+        // Only keep polling "none/rejected" when we're still in the modal window,
+        // so a user who just started KYC can be picked up.
+        return modalWindowUntil > Date.now() ? KYC_POLL_INTERVAL_MS : false;
+      }
+      return status === "pending" ? KYC_POLL_INTERVAL_MS : false;
+    },
+    // Pause background polling when tab hidden (also handled above).
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     staleTime: 0,
     retry: 1,
   });
+
+  // When tab becomes visible again, do an immediate check if polling is warranted.
+  useEffect(() => {
+    if (!active) return;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const status = query.data?.kycStatus ?? kycStatus;
+      const inWindow = modalWindowUntil > Date.now();
+      if (status === "pending" || inWindow) {
+        void query.refetch();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [active, query, query.data?.kycStatus, kycStatus, modalWindowUntil]);
 
   const serverStatus = query.data?.kycStatus;
 
@@ -117,7 +164,7 @@ export function useKycStatusSync({
   return {
     kycStatus,
     serverStatus: serverStatus ?? null,
-    isPolling: active && kycStatus !== "verified",
+    isPolling: shouldPoll,
     isError: query.isError,
     refresh: query.refetch,
   };

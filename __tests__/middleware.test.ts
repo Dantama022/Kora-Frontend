@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { middleware, config as middlewareConfig } from "../middleware";
+import { HEALTH_CHECK_PATHS } from "@/lib/botChallenge";
 import { LOCALE_COOKIE_NAME, LOCALE_COOKIE_MAX_AGE } from "@/i18n/locale";
 
 function createRequest(
@@ -102,6 +103,34 @@ describe("middleware /test-components gate", () => {
     const res = middleware(req);
 
     expect(res.status).toBe(200);
+  });
+});
+
+describe("middleware health check bypass (#1383)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("crypto", { randomUUID: () => "test-request-id" });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("passes through every shared health-check path without bot challenge", () => {
+    process.env.BOT_CHALLENGE_TOKEN = "secret-token";
+    for (const path of HEALTH_CHECK_PATHS) {
+      const res = middleware(createRequest(path, { userAgent: "curl/8.4.0" }));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-kora-bot-challenge")).toBeNull();
+    }
+  });
+
+  it("passes through nested health paths but not lookalikes", () => {
+    process.env.BOT_CHALLENGE_TOKEN = "secret-token";
+    expect(middleware(createRequest("/api/health/dependencies", { userAgent: "curl/8.4.0" })).status).toBe(200);
+    expect(middleware(createRequest("/readyz/probe", { userAgent: "curl/8.4.0" })).status).toBe(200);
+
+    const lookalike = middleware(createRequest("/healthzfoo", { userAgent: "curl/8.4.0" }));
+    expect(lookalike.status).toBe(403);
   });
 });
 

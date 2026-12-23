@@ -225,6 +225,38 @@ export function buildCsv<T extends Record<string, unknown>>(
  * @param headers   - column keys/order (defaults to the first row's keys)
  * @param options   - delimiter/locale/header labels (see {@link CsvOptions})
  */
+const DOWNLOAD_REVOKE_DELAY_MS = 0;
+
+function sanitizeDownloadFilename(filename: string): string {
+  const cleaned = filename
+    .replace(/[\r\n\t\0]/g, " ")
+    .replace(/[\/\\]/g, "_")
+    .trim();
+  return cleaned || "download";
+}
+
+/** Triggers a blob download and revokes the object URL after the click tick. */
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = sanitizeDownloadFilename(filename);
+  link.style.display = "none";
+  document.body?.appendChild(link);
+  link.click();
+  if (typeof link.remove === "function") {
+    link.remove();
+  } else {
+    document.body?.removeChild(link);
+  }
+  const revokeObjectURL = URL.revokeObjectURL;
+  setTimeout(() => {
+    if (typeof revokeObjectURL === "function") {
+      revokeObjectURL.call(URL, url);
+    }
+  }, DOWNLOAD_REVOKE_DELAY_MS);
+}
+
 export function exportCsv<T extends Record<string, unknown>>(
   data: T[],
   filename: string,
@@ -238,16 +270,43 @@ export function exportCsv<T extends Record<string, unknown>>(
   // correctly instead of guessing a legacy codepage.
   const bom = options.locale ? "﻿" : "";
   const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
+  downloadBlob(blob, filename.endsWith(".csv") ? filename : `${filename}.csv`);
+}
 
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+/** Escapes text values per RFC 5545 (\, \; \\ and newlines). */
+export function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r\n|\r|\n/g, "\\n");
+}
+
+/** Folds a content line to 75 octets per RFC 5545, without splitting code points. */
+export function foldIcsLine(line: string): string {
+  const maxOctets = 75;
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= maxOctets) return line;
+
+  let result = "";
+  let current = "";
+  let currentOctets = 0;
+
+  for (const char of line) {
+    const charOctets = encoder.encode(char).length;
+    const limit = result === "" ? maxOctets : maxOctets - 1;
+    if (currentOctets + charOctets > limit && current !== "") {
+      result += (result === "" ? "" : "\r\n ") + current;
+      current = char;
+      currentOctets = charOctets;
+    } else {
+      current += char;
+      currentOctets += charOctets;
+    }
+  }
+
+  result += (result === "" ? "" : "\r\n ") + current;
+  return result;
 }
 
 /**
@@ -286,28 +345,23 @@ export function exportInvoiceCalendarIcs(invoice: {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:invoice-${invoice.id}@kora.finance`,
+    `UID:${escapeIcsText(`invoice-${invoice.id}@kora.finance`)}`,
     `DTSTAMP:${nowStr}`,
     `DTSTART:${startStr}`,
     `DTEND:${endStr}`,
-    `SUMMARY:${summary}`,
-    `DESCRIPTION:${description}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `DESCRIPTION:${escapeIcsText(description)}`,
     "STATUS:CONFIRMED",
     "END:VEVENT",
     "END:VCALENDAR",
-  ];
+  ].map(foldIcsLine);
 
   const blob = new Blob([icsLines.join("\r\n")], {
     type: "text/calendar;charset=utf-8;",
   });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `invoice-${invoice.metadata.invoiceNumber || invoice.id}-maturity.ics`;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  downloadBlob(
+    blob,
+    `invoice-${invoice.metadata.invoiceNumber || invoice.id}-maturity.ics`
+  );
 }
 

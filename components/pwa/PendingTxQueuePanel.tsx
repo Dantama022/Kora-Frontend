@@ -37,6 +37,7 @@ import {
   listQueuedXdrDrafts,
   removeQueuedXdrDraft,
   updateDraftAttempts,
+  inspectSignedXdrEnvelope,
   type QueuedXdrDraft,
 } from "@/lib/xdrDraftQueue";
 import { submitTransaction } from "@/lib/stellar/client";
@@ -64,7 +65,7 @@ function backoffDelayMs(attemptCount: number): number {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type DraftStatus = "idle" | "retrying" | "success" | "error" | "exhausted";
+type DraftStatus = "idle" | "retrying" | "success" | "error" | "exhausted" | "expired" | "invalid";
 
 interface DraftState {
   draft: QueuedXdrDraft;
@@ -134,13 +135,21 @@ export function PendingTxQueuePanel({
           const attemptCount = draft.attempts ?? 0;
           const nextRetryAt  = draft.nextRetryAt ?? 0;
           const cooldownSecs = Math.max(0, Math.ceil((nextRetryAt - Date.now()) / 1_000));
+          const inspection = inspectSignedXdrEnvelope(draft.signedXdr);
           const status: DraftStatus =
-            attemptCount >= MAX_ATTEMPTS
-              ? "exhausted"
-              : cooldownSecs > 0
-                ? "error"   // still cooling down from last failure
-                : "idle";
-          return { draft, status, attemptCount, nextRetryAt, cooldownSecs };
+            inspection.status === "expired"
+              ? "expired"
+              : inspection.status === "invalid"
+                ? "invalid"
+                : attemptCount >= MAX_ATTEMPTS
+                  ? "exhausted"
+                  : cooldownSecs > 0
+                    ? "error"   // still cooling down from last failure
+                    : "idle";
+          const nextDraft = inspection.status === "pending"
+            ? { ...draft, status: inspection.status, expiresAt: inspection.expiresAt ?? draft.expiresAt }
+            : { ...draft, status: inspection.status, expiresAt: inspection.expiresAt ?? draft.expiresAt };
+          return { draft: nextDraft, status, attemptCount, nextRetryAt, cooldownSecs };
         });
       });
       onCountChangeRef.current?.(items.length);
@@ -189,6 +198,33 @@ export function PendingTxQueuePanel({
 
       // Guard: already exhausted
       if (draftState.attemptCount >= MAX_ATTEMPTS) return;
+
+      // Guard: expired/invalid envelopes can never succeed — stop retrying.
+      const inspection = inspectSignedXdrEnvelope(draftState.draft.signedXdr);
+      if (inspection.status === "expired" || inspection.status === "invalid") {
+        const nextStatus: DraftStatus = inspection.status;
+        await updateDraftAttempts(id, draftState.attemptCount, 0);
+        setDrafts((prev) =>
+          prev.map((d) =>
+            d.draft.id === id
+              ? {
+                  ...d,
+                  status: nextStatus,
+                  error: undefined,
+                  nextRetryAt: 0,
+                  cooldownSecs: 0,
+                  draft: { ...d.draft, status: inspection.status, expiresAt: inspection.expiresAt ?? d.draft.expiresAt },
+                }
+              : d,
+          ),
+        );
+        if (inspection.status === "expired") {
+          toast.error(t("expiredToast"));
+        } else {
+          toast.error(t("invalidToast"));
+        }
+        return;
+      }
 
       // Guard: still in cooldown
       if (draftState.nextRetryAt > Date.now()) return;
@@ -364,7 +400,7 @@ export function PendingTxQueuePanel({
               "flex items-start gap-3 rounded-lg border p-3 text-sm transition-colors",
               status === "success"
                 ? "border-emerald-800/60 bg-emerald-950/30"
-                : status === "error" || status === "exhausted"
+                : status === "error" || status === "exhausted" || status === "expired" || status === "invalid"
                   ? "border-red-800/60 bg-red-950/20"
                   : "border-zinc-800 bg-zinc-900/40",
             )}
@@ -387,6 +423,11 @@ export function PendingTxQueuePanel({
                 <Ban
                   className="h-4 w-4 text-red-400"
                   aria-label={t("statusExhausted")}
+                />
+              ) : status === "expired" || status === "invalid" ? (
+                <AlertCircle
+                  className="h-4 w-4 text-red-400"
+                  aria-label={t("statusExpired")}
                 />
               ) : status === "error" ? (
                 <AlertCircle
@@ -440,6 +481,13 @@ export function PendingTxQueuePanel({
                 </p>
               )}
 
+              {/* Expired / invalid state */}
+              {(status === "expired" || status === "invalid") && (
+                <p className="text-xs text-red-400" data-testid="expired-message">
+                  {status === "expired" ? t("expiredResign") : t("invalidXdr")}
+                </p>
+              )}
+
               {error && status === "error" && (
                 <p className="text-xs text-red-400">{error}</p>
               )}
@@ -448,8 +496,8 @@ export function PendingTxQueuePanel({
             {/* Actions */}
             {status !== "success" && (
               <div className="flex shrink-0 gap-1.5">
-                {/* Exhausted: offer copy XDR only */}
-                {status === "exhausted" ? (
+                {/* Exhausted/expired/invalid: offer copy XDR only */}
+                {status === "exhausted" || status === "expired" || status === "invalid" ? (
                   <button
                     type="button"
                     onClick={() => void copyXdr(draft)}

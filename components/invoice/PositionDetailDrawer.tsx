@@ -124,8 +124,8 @@ export function PositionDetailDrawer({
         className="w-full"
         disabled={!position || !invoice}
       >
-        <Download className="w-4 h-4 mr-2" />
-        Export as PDF
+        <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+        {t("exportPdf")}
       </Button>
     </div>
   );
@@ -139,7 +139,12 @@ export function PositionDetailDrawer({
         size="lg"
       >
         <DrawerContent>
-          <div className="space-y-4">
+          <div
+            className="space-y-4"
+            role="status"
+            aria-label={t("loadingLabel")}
+            aria-busy="true"
+          >
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
@@ -187,36 +192,36 @@ export function PositionDetailDrawer({
       <DrawerContent>
         {/* Key Metrics */}
         <DrawerSection title="Investment Summary" description="Your position details">
-          <div className="grid grid-cols-2 gap-3">
+          <dl className="grid grid-cols-2 gap-3">
             <div className="rounded-lg border border-border p-3 bg-muted/30">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Invested Amount
-              </p>
-              <p className="mt-1 text-lg font-bold text-foreground">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("investedAmount")}
+              </dt>
+              <dd className="mt-1 text-lg font-bold text-foreground">
                 {formatCurrency(position.investedAmount, invoice.metadata.currency)}
-              </p>
+              </dd>
             </div>
             <div className="rounded-lg border border-border p-3 bg-muted/30">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Expected Return
-              </p>
-              <p className="mt-1 text-lg font-bold text-emerald-400">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("expectedReturn")}
+              </dt>
+              <dd className="mt-1 text-lg font-bold text-emerald-400">
                 {formatCurrency(position.expectedReturn, invoice.metadata.currency)}
-              </p>
+              </dd>
             </div>
             <div className="rounded-lg border border-border p-3 bg-muted/30">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                ROI
-              </p>
-              <p className="mt-1 text-lg font-bold text-primary">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("roi")}
+              </dt>
+              <dd className="mt-1 text-lg font-bold text-primary">
                 {roiStr}
-              </p>
+              </dd>
             </div>
             <div className="rounded-lg border border-border p-3 bg-muted/30">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Status
-              </p>
-              <p className="mt-1">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("status")}
+              </dt>
+              <dd className="mt-1">
                 <Badge
                   variant={
                     position.status === "active"
@@ -228,36 +233,36 @@ export function PositionDetailDrawer({
                 >
                   {position.status}
                 </Badge>
-              </p>
+              </dd>
             </div>
-          </div>
+          </dl>
         </DrawerSection>
 
         {/* Dates */}
         <DrawerSection title="Key Dates" description="Investment and maturity timeline">
-          <div className="space-y-3">
+          <dl className="space-y-3">
             <div className="rounded-lg border border-border p-3 bg-muted/30">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Investment Date
-              </p>
-              <p className="mt-1 text-sm font-medium text-foreground">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("investmentDate")}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-foreground">
                 {formatDate(position.investedAt)}
-              </p>
+              </dd>
             </div>
             <div className="rounded-lg border border-border p-3 bg-muted/30">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Maturity Date
-              </p>
-              <p className="mt-1 text-sm font-medium text-foreground">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("maturityDate")}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-foreground">
                 {formatDate(invoice.terms.repaymentDate)}
-              </p>
+              </dd>
               {daysRemaining > 0 && (
                 <p className="mt-1 text-xs text-amber-400">
                   {daysRemaining} day{daysRemaining !== 1 ? "s" : ""} remaining
                 </p>
               )}
             </div>
-          </div>
+          </dl>
         </DrawerSection>
 
         {/* Repayment Timeline */}
@@ -288,22 +293,22 @@ export function PositionDetailDrawer({
               </a>
             </Button>
           </Link>
-          <div className="mt-3 rounded-lg border border-border p-3 bg-muted/30 space-y-2">
+          <dl className="mt-3 rounded-lg border border-border p-3 bg-muted/30 space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Debtor</span>
-              <span className="font-medium">{debtorName}</span>
+              <dt className="text-muted-foreground">{t("debtor")}</dt>
+              <dd className="font-medium">{debtorName}</dd>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Amount</span>
-              <span className="font-medium">
+              <dt className="text-muted-foreground">{t("amount")}</dt>
+              <dd className="font-medium">
                 {formatCurrency(invoice.metadata.amount, invoice.metadata.currency)}
-              </span>
+              </dd>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">APR</span>
-              <span className="font-medium text-primary">{formatPercentage(invoice.terms.apr, 2)}</span>
+              <dt className="text-muted-foreground">{t("apr")}</dt>
+              <dd className="font-medium text-primary">{formatPercentage(invoice.terms.apr, 2)}</dd>
             </div>
-          </div>
+          </dl>
         </DrawerSection>
 
         {/* Yield Earned */}
@@ -311,13 +316,13 @@ export function PositionDetailDrawer({
           <DrawerSection title="Yield Information" description="Current yield status">
             <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3">
               <div className="flex items-start gap-2">
-                <TrendingUp className="w-5 h-5 text-emerald-400 mt-0.5" />
-                <div>
-                  <p className="font-semibold text-emerald-400">Yield Earned</p>
-                  <p className="text-sm text-emerald-300 mt-0.5">
+                <TrendingUp className="w-5 h-5 text-emerald-400 mt-0.5" aria-hidden="true" />
+                <dl>
+                  <dt className="font-semibold text-emerald-400">{t("yieldEarned")}</dt>
+                  <dd className="text-sm text-emerald-300 mt-0.5">
                     {formatCurrency(position.yieldEarned, invoice.metadata.currency)}
-                  </p>
-                </div>
+                  </dd>
+                </dl>
               </div>
             </div>
           </DrawerSection>

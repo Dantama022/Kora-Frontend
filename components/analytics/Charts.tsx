@@ -3,10 +3,11 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import ChartTooltip from "@/components/analytics/ChartTooltip";
+import { ChartTooltip } from "@/components/analytics/ChartTooltip";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { PieChart as PieChartIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { describeDistribution, describeSeries } from "@/lib/chartA11y";
 
 // Recharts is heavy; load it lazily so it stays out of the main bundle.
 const ResponsiveContainer = dynamic(
@@ -58,6 +59,18 @@ const TOOLTIP_STYLE = {
   },
 };
 
+/**
+ * Wraps a chart in a single labelled node so assistive tech announces the
+ * summary instead of walking the Recharts SVG internals.
+ */
+function ChartFigure({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="img" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+
 type MonthValuePoint = {
   month: string;
   value: number;
@@ -99,9 +112,41 @@ export default function Charts({
 }: ChartsProps) {
   const { isMobile, isTablet } = useBreakpoint();
   const t = useTranslations("analytics.charts");
+  const tA11y = useTranslations("analytics");
 
   const chartHeight = compact ? 180 : isMobile ? 200 : isTablet ? 220 : 240;
   const fontSize = isMobile ? 10 : 11;
+
+  const portfolioSummary = describeSeries(
+    t("portfolioGrowth"),
+    portfolio,
+    "month",
+    "value",
+    (value) => `$${value.toLocaleString()}`,
+    tA11y
+  );
+  const yieldSummary = describeSeries(
+    t("monthlyYield"),
+    yieldData,
+    "month",
+    "yield",
+    (value) => `$${value.toLocaleString()}`,
+    tA11y
+  );
+  const riskSummary = describeDistribution(
+    t("riskDistribution"),
+    risk,
+    (value) => `${value}%`,
+    tA11y
+  );
+  const monthlySummary = describeSeries(
+    t("monthlyReturn"),
+    monthly,
+    "month",
+    "return",
+    (value) => `${value}%`,
+    tA11y
+  );
 
   return (
     <>
@@ -116,8 +161,16 @@ export default function Charts({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={chartHeight}>
-                <AreaChart data={portfolio}>
+              {portfolio.length === 0 ? (
+                <ChartFigure label={portfolioSummary}>
+                  <div className="flex h-44 flex-col items-center justify-center gap-2 text-center">
+                    <p className="text-xs text-muted-foreground">{t("empty.portfolio")}</p>
+                  </div>
+                </ChartFigure>
+              ) : (
+                <ChartFigure label={portfolioSummary}>
+                  <ResponsiveContainer width="100%" height={chartHeight}>
+                    <AreaChart data={portfolio}>
                   <defs>
                     <linearGradient id="portfolioGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.2} />
@@ -152,8 +205,10 @@ export default function Charts({
                     strokeWidth={2}
                     fill="url(#portfolioGrad)"
                   />
-                </AreaChart>
-              </ResponsiveContainer>
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </ChartFigure>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -166,8 +221,16 @@ export default function Charts({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={chartHeight}>
-                <BarChart data={yieldData}>
+              {yieldData.length === 0 ? (
+                <ChartFigure label={yieldSummary}>
+                  <div className="flex h-44 flex-col items-center justify-center gap-2 text-center">
+                    <p className="text-xs text-muted-foreground">{t("empty.yield")}</p>
+                  </div>
+                </ChartFigure>
+              ) : (
+                <ChartFigure label={yieldSummary}>
+                  <ResponsiveContainer width="100%" height={chartHeight}>
+                    <BarChart data={yieldData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
                   <XAxis
                     dataKey="month"
@@ -190,8 +253,10 @@ export default function Charts({
                     ]}
                   />
                   <Bar dataKey="yield" fill="#14b8a6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartFigure>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -209,18 +274,21 @@ export default function Charts({
             </CardHeader>
             <CardContent>
               {risk.length === 0 ? (
-                <div className="flex h-44 flex-col items-center justify-center gap-2 text-center">
-                  <PieChartIcon className="h-8 w-8 text-muted-foreground/40" />
-                  <p className="text-xs text-muted-foreground">
-                    {t("noPositions")}
-                  </p>
-                </div>
+                <ChartFigure label={riskSummary}>
+                  <div className="flex h-44 flex-col items-center justify-center gap-2 text-center">
+                    <PieChartIcon className="h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
+                    <p className="text-xs text-muted-foreground">
+                      {t("noPositions")}
+                    </p>
+                  </div>
+                </ChartFigure>
               ) : (
                 <>
-                  <ResponsiveContainer
-                    width="100%"
-                    height={compact ? 140 : isMobile ? 160 : 180}
-                  >
+                  <ChartFigure label={riskSummary}>
+                    <ResponsiveContainer
+                      width="100%"
+                      height={compact ? 140 : isMobile ? 160 : 180}
+                    >
                     <PieChart>
                       <Pie
                         data={risk}
@@ -252,8 +320,9 @@ export default function Charts({
                           t("allocationLabel"),
                         ]}
                       />
-                    </PieChart>
-                  </ResponsiveContainer>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </ChartFigure>
                   <div
                     className={`mt-2 grid gap-2 ${isMobile ? "grid-cols-1" : "grid-cols-2"}`}
                   >
@@ -288,8 +357,16 @@ export default function Charts({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={chartHeight}>
-                <AreaChart data={monthly}>
+              {monthly.length === 0 ? (
+                <ChartFigure label={monthlySummary}>
+                  <div className="flex h-44 flex-col items-center justify-center gap-2 text-center">
+                    <p className="text-xs text-muted-foreground">{t("empty.monthly")}</p>
+                  </div>
+                </ChartFigure>
+              ) : (
+                <ChartFigure label={monthlySummary}>
+                  <ResponsiveContainer width="100%" height={chartHeight}>
+                    <AreaChart data={monthly}>
                   <defs>
                     <linearGradient id="returnGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#818cf8" stopOpacity={0.2} />
@@ -321,8 +398,10 @@ export default function Charts({
                     strokeWidth={2}
                     fill="url(#returnGrad)"
                   />
-                </AreaChart>
-              </ResponsiveContainer>
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </ChartFigure>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -349,6 +428,7 @@ interface MarketplaceAprHistogramProps {
 
 export function MarketplaceAprHistogram({ invoices }: MarketplaceAprHistogramProps) {
   const t = useTranslations("analytics.charts");
+  const tA11y = useTranslations("analytics");
   const buckets = React.useMemo(() => {
     const counts = { "0-10%": 0, "10-20%": 0, "20-30%": 0, "30-40%": 0, "40-50%": 0 };
     invoices.forEach((inv) => {
@@ -365,9 +445,19 @@ export function MarketplaceAprHistogram({ invoices }: MarketplaceAprHistogramPro
     }));
   }, [invoices]);
 
+  const title = t("aprHistogramAriaLabel");
+  const summary =
+    invoices.length === 0
+      ? tA11y("chartA11y.empty", { title })
+      : describeSeries(title, buckets, "range", "count", (value) => `${value}`, tA11y);
+
   if (invoices.length === 0) {
     return (
-      <div className="flex h-36 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-800 p-4 text-center">
+      <div
+        className="flex h-36 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-800 p-4 text-center"
+        role="img"
+        aria-label={summary}
+      >
         <p className="text-xs font-medium text-zinc-500">
           {t("noAprDistribution")}
         </p>
@@ -376,7 +466,7 @@ export function MarketplaceAprHistogram({ invoices }: MarketplaceAprHistogramPro
   }
 
   return (
-    <div className="space-y-2" aria-label={t("aprHistogramAriaLabel")}>
+    <div className="space-y-2" role="group" aria-label={title}>
       <div className="flex items-center justify-between text-xs text-zinc-400">
         <span className="font-semibold text-zinc-300">
           {t("aprYieldRanges")}
@@ -385,8 +475,9 @@ export function MarketplaceAprHistogram({ invoices }: MarketplaceAprHistogramPro
           {t("invoiceCount", { count: invoices.length })}
         </span>
       </div>
-      <ResponsiveContainer width="100%" height={120}>
-        <BarChart data={buckets} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+      <ChartFigure label={summary}>
+        <ResponsiveContainer width="100%" height={120}>
+          <BarChart data={buckets} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
           <XAxis dataKey="range" tick={{ fill: "#9ca3af", fontSize: 10 }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fill: "#9ca3af", fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
@@ -396,8 +487,9 @@ export function MarketplaceAprHistogram({ invoices }: MarketplaceAprHistogramPro
             formatter={(v: number) => [`${v}`, t("invoicesLabel")]}
           />
           <Bar dataKey="count" fill="#14b8a6" radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartFigure>
     </div>
   );
 }
@@ -414,6 +506,7 @@ export function MarketplaceRiskDistribution({
   selectedRiskTiers = [],
 }: MarketplaceRiskDistributionProps) {
   const t = useTranslations("analytics.charts");
+  const tA11y = useTranslations("analytics");
   const riskData = React.useMemo(() => {
     if (invoices.length === 0) return [];
     const counts: Record<string, number> = {};
@@ -429,9 +522,19 @@ export function MarketplaceRiskDistribution({
     }));
   }, [invoices]);
 
+  const title = t("riskTierDistributionAriaLabel");
+  const summary =
+    invoices.length === 0
+      ? tA11y("chartA11y.empty", { title })
+      : describeDistribution(title, riskData, (value) => `${value}%`, tA11y);
+
   if (invoices.length === 0) {
     return (
-      <div className="flex h-36 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-800 p-4 text-center">
+      <div
+        className="flex h-36 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-800 p-4 text-center"
+        role="img"
+        aria-label={summary}
+      >
         <p className="text-xs font-medium text-zinc-500">
           {t("noRiskTierData")}
         </p>
@@ -440,7 +543,15 @@ export function MarketplaceRiskDistribution({
   }
 
   return (
-    <div className="space-y-2" aria-label={t("riskTierDistributionAriaLabel")}>
+    <div className="space-y-2" role="group" aria-label={title}>
+      <div
+        className="sr-only"
+        role="img"
+        aria-label={summary}
+        data-testid="marketplace-risk-distribution-summary"
+      >
+        {summary}
+      </div>
       <div className="flex items-center justify-between text-xs text-zinc-400">
         <span className="font-semibold text-zinc-300">
           {t("riskTierAllocation")}

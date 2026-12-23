@@ -67,7 +67,7 @@ Reusable building blocks live under `components/ui/`. Every file in that folder 
 | `Button` | `button.tsx` | Primary CTA, secondary, ghost, danger variants with loading spinner, `asChild`, and `iconLabel` a11y support. | Any clickable action. Use `isLoading` for async submits; `iconLabel` for icon-only buttons. |
 | `Input` | `input.tsx` | Text input with label, error, hint, and size variants. | Single-line text entry (debtor name, invoice number, search). |
 | `Textarea` | `textarea.tsx` | Multi-line text with auto-resize, label, error, hint. | Description/memo, incident notes, long-form entry. |
-| `NumberInput` | `number-input.tsx` | Numeric input with steppers, min/max, currency formatting. | Amount fields (invoice amount, min investment, funding amount). |
+| `NumberInput` | `number-input.tsx` | Numeric input with steppers, min/max clamping, currency formatting, localized stepper labels (`ui.numberInput.increment` / `ui.numberInput.decrement`), and `aria-valuemin` / `aria-valuemax` when `min` / `max` are given. | Amount fields (invoice amount, min investment, funding amount). |
 | `Select` | `select.tsx` | Custom select with grouped options, search, and Radix popover. | Jurisdiction, category, risk tier, status filters. |
 | `DatePicker` | `date-picker.tsx` | Calendar popover (Radix Popover + date-fns), min/max clamping, keyboard nav, hidden `input` for `react-hook-form`. | Due date, listing expiry, any date field. |
 | `FileInput` | `file-input.tsx` | Drag-and-drop file dropzone with validation and preview. | Invoice PDF upload in the mint wizard. |
@@ -198,6 +198,22 @@ Screen readers rely on semantic landmarks to navigate page regions efficiently. 
 - **Modal dialogs** (`Dialog`, `Drawer`, `BottomSheet`) automatically trap focus and restore it to the trigger element on close via Radix UI primitives.
 - **Footer changelog button** stores a ref to the trigger; when `uiStore.changelogOpen` transitions from `true` → `false`, focus is programmatically restored to the button via `useEffect`.
 - **Page navigation** (via Next.js `<Link>`) moves focus to the new page's `<main>` element automatically; no custom focus management is needed for route changes.
+
+### Chart text alternatives
+
+Recharts renders each chart as an SVG without an accessible name. Analytics and
+marketplace charts therefore render a text summary built from the
+`analytics.chartA11y` messages (see `lib/chartA11y.ts`):
+
+- Non-interactive charts wrap the chart in a `role="img"` element whose
+  `aria-label` lists the series or segments (`chartA11y.series`,
+  `chartA11y.distribution`, `chartA11y.segment`).
+- Interactive widgets such as `MarketplaceRiskDistribution` keep their buttons
+  in the accessibility tree and add a visually-hidden summary instead.
+- Empty datasets announce `analytics.chartA11y.empty`; the visible empty state
+  uses the matching `analytics.charts.empty.*` copy.
+- Add or update the `analytics.chartA11y` locale keys in all four message files
+  when the summary format changes, then run `npm run check:i18n`.
 
 ### Skip Links
 

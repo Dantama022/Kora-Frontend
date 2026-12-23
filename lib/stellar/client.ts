@@ -1344,20 +1344,136 @@ export async function batchGetInvoices(
   });
 }
 
+// ─── Transaction Timeout Error ────────────────────────────────────────────────
+
 /**
- * Poll for transaction confirmation.
+ * Typed error thrown when waitForTransaction exceeds max attempts.
+ * Carries the transaction hash for caller context.
  */
+export class TransactionTimeoutError extends Error {
+  constructor(
+    public readonly hash: string,
+    public readonly maxAttempts: number,
+    public readonly totalMs: number
+  ) {
+    super(`Transaction ${hash} not confirmed after ${maxAttempts} attempts (${totalMs}ms)`);
+    this.name = "TransactionTimeoutError";
+  }
+}
+
+// ─── Backoff utilities for retry logic ─────────────────────────────────────────
+
+/**
+ * Compute exponential backoff delay with jitter.
+ * Base delay doubles each retry, capped at maxDelayMs, with ±10% jitter.
+ */
+function computeBackoffMs(attemptNumber: number, baseDelayMs = 100, maxDelayMs = 2000): number {
+  const delay = Math.min(baseDelayMs * Math.pow(2, attemptNumber), maxDelayMs);
+  const jitter = delay * 0.1 * (Math.random() - 0.5);
+  return delay + jitter;
+}
+
+/**
+ * Check if an RPC error is transient and retryable.
+ * Retryable: network timeouts, 429 rate limits, 5xx server errors.
+ * Not retryable: 4xx client errors (except 429), invalid params.
+ */
+function isTransientRpcError(err: unknown): boolean {
+  if (err instanceof Error) {
+    const msg = err.message.toLowerCase();
+    // Network timeouts and connection errors
+    if (msg.includes("timeout") || msg.includes("econnrefused") || msg.includes("econnreset")) {
+      return true;
+    }
+    // Rate limits
+    if (msg.includes("429") || msg.includes("too many requests")) {
+      return true;
+    }
+    // Server errors
+    if (msg.includes("500") || msg.includes("502") || msg.includes("503") || msg.includes("504")) {
+      return true;
+    }
+    // Generic network errors
+    if (msg.includes("network") && !msg.includes("address")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Poll for transaction confirmation with optional AbortSignal.
+ * 
+ * Features:
+ * - Retries transient RPC errors with exponential backoff
+ * - Respects AbortSignal for cancellation (e.g., unmounted components)
+ * - Throws typed TransactionTimeoutError on max attempts exceeded
+ * - Throws DOMException if aborted
+ * 
+ * @param hash Transaction hash to poll
+ * @param options Poll options (maxAttempts, intervalMs, signal)
+ * @returns GetTransactionResponse when confirmed
+ * @throws TransactionTimeoutError when max attempts exceeded
+ * @throws DOMException (AbortError) if signal aborts
+ * @throws other RPC errors that are not transient after retries
+ */
+export interface WaitForTransactionOptions {
+  /** Maximum polling attempts (default: 30) */
+  maxAttempts?: number;
+  /** Initial delay between polls in ms (default: 2000ms) */
+  intervalMs?: number;
+  /** Optional AbortSignal to stop polling (e.g., component unmount) */
+  signal?: AbortSignal;
+}
+
 export async function waitForTransaction(
   hash: string,
-  maxAttempts = 30,
-  intervalMs = 2000
+  options: WaitForTransactionOptions = {}
 ): Promise<StellarSdk.rpc.Api.GetTransactionResponse> {
-  for (let i = 0; i < maxAttempts; i++) {
-    const result = await rpc.getTransaction(hash);
-    if (result.status !== "NOT_FOUND") return result;
-    await new Promise((r) => setTimeout(r, intervalMs));
+  const { maxAttempts = 30, intervalMs = 2000, signal } = options;
+  const startTime = Date.now();
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    // Check for abort signal before each attempt
+    if (signal?.aborted) {
+      throw new DOMException("Transaction polling aborted", "AbortError");
+    }
+
+    try {
+      const result = await rpc.getTransaction(hash);
+      if (result.status !== "NOT_FOUND") {
+        return result;
+      }
+    } catch (err) {
+      lastError = err;
+      
+      // If error is not transient, throw immediately (don't retry)
+      if (!isTransientRpcError(err)) {
+        throw err;
+      }
+      
+      // Transient error; will retry with backoff
+      logger.debug("waitForTransaction: transient error on attempt", { attempt, error: String(err) });
+    }
+
+    // Don't sleep after the final failed attempt
+    if (attempt < maxAttempts - 1) {
+      const delayMs = computeBackoffMs(attempt, intervalMs);
+      await new Promise<void>((resolve, reject) => {
+        // Use AbortSignal to allow early wake-up on abort
+        const timeout = setTimeout(() => resolve(), delayMs);
+        signal?.addEventListener("abort", () => {
+          clearTimeout(timeout);
+          reject(new DOMException("Transaction polling aborted", "AbortError"));
+        }, { once: true });
+      });
+    }
   }
-  throw new Error(`Transaction ${hash} not confirmed after ${maxAttempts} attempts`);
+
+  // Exceeded max attempts
+  const totalMs = Date.now() - startTime;
+  throw new TransactionTimeoutError(hash, maxAttempts, totalMs);
 }
 
 // ─── Transaction Details ──────────────────────────────────────────────────────
@@ -1395,25 +1511,62 @@ export async function fetchTransactionDetails(hash: string): Promise<Transaction
 
 // ─── RPC Health Check ─────────────────────────────────────────────────────────
 
+export type RpcHealthReason = "timeout" | "rpc_error" | "unhealthy";
+
 export interface RpcHealthResult {
   ok: boolean;
   latencyMs: number;
+  /** Reason for failure (only set when ok=false) */
+  reason?: RpcHealthReason;
 }
 
 /**
  * Ping the Soroban RPC and return health status + latency.
- * Never throws — returns ok:false on error.
+ * 
+ * Features:
+ * - 5 second timeout; always clears the timer (no leaks)
+ * - Returns detailed failure reason: timeout, rpc_error, unhealthy
+ * - Never throws — always returns a result
+ * - Treats non-healthy RPC status as failure
  */
 export async function checkRpcHealth(): Promise<RpcHealthResult> {
   const start = Date.now();
+  let timeoutId: NodeJS.Timeout | undefined;
+
   try {
-    await Promise.race([
+    const result = await Promise.race([
       rpc.getHealth(),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 5_000)),
+      new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error("Health check timeout"));
+        }, 5000);
+      }),
     ]);
+
+    // Check if RPC returned an unhealthy status
+    if (result && typeof result === "object" && "status" in result) {
+      if ((result as any).status !== "healthy") {
+        return {
+          ok: false,
+          latencyMs: Date.now() - start,
+          reason: "unhealthy",
+        };
+      }
+    }
+
     return { ok: true, latencyMs: Date.now() - start };
-  } catch {
-    return { ok: false, latencyMs: Date.now() - start };
+  } catch (err) {
+    const latencyMs = Date.now() - start;
+    const reason: RpcHealthReason = err instanceof Error && err.message.includes("timeout")
+      ? "timeout"
+      : "rpc_error";
+
+    return { ok: false, latencyMs, reason };
+  } finally {
+    // Always clear the timer to prevent leaks
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }
 

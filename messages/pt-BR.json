@@ -715,7 +715,20 @@
   },
   "investorDashboard": {
     "positionReport": {
-      "printFailed": "Não foi possível abrir a janela de impressão. Tente outro navegador."
+      "printFailed": "Não foi possível abrir a janela de impressão. Tente outro navegador.",
+      "exportPdf": "Exportar como PDF",
+      "exportPdfLabel": "Exportar detalhes da posição como PDF",
+      "loadingLabel": "Carregando detalhes da posição",
+      "investedAmount": "Valor investido",
+      "expectedReturn": "Retorno esperado",
+      "roi": "ROI",
+      "status": "Status",
+      "investmentDate": "Data do investimento",
+      "maturityDate": "Data de vencimento",
+      "debtor": "Devedor",
+      "amount": "Valor",
+      "apr": "TAE",
+      "yieldEarned": "Rendimento obtido"
     },
     "title": "Painel do Investidor",
     "subtitle": "Acompanhe sua carteira de financiamento de faturas",
@@ -923,7 +936,14 @@
       "categoryLabel": "Categoria:",
       "periodLabel": "Período:",
       "clear": "Limpar",
-      "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
+      "riskTiers": {
+        "AAA": "AAA",
+        "AA": "AA",
+        "A": "A",
+        "BBB": "BBB",
+        "BB": "BB",
+        "B": "B"
+      },
       "jurisdictions": {
         "NG": "Nigéria",
         "KE": "Quênia",
@@ -959,7 +979,9 @@
       "custom": "Personalizado",
       "apply": "Aplicar"
     },
-    "validation": { "invalidRange": "A data inicial deve ser anterior à data final" },
+    "validation": {
+      "invalidRange": "A data inicial deve ser anterior à data final"
+    },
     "chartA11y": {
       "empty": "{title}. Nenhum dado disponível.",
       "series": "{title}. {count, plural, one {# ponto de dados} other {# pontos de dados}}: {points}.",
@@ -1004,7 +1026,26 @@
         "return": "Retorno"
       },
       "exporting": "Exportando…",
-      "exportError": "Não foi possível exportar {chart}. Tente novamente."
+      "exportError": "Não foi possível exportar {chart}. Tente novamente.",
+      "portfolioGrowth": "Crescimento da carteira (USDC)",
+      "monthlyYield": "Rendimento mensal obtido (USDC)",
+      "riskDistribution": "Distribuição de risco",
+      "monthlyReturn": "Taxa de retorno mensal (%)",
+      "noPositions": "Nenhuma posição para alocar ainda",
+      "portfolioLabel": "Carteira",
+      "yieldLabel": "Rendimento",
+      "allocationLabel": "Alocação",
+      "returnLabel": "Retorno",
+      "noAprDistribution": "Sem dados de distribuição de APR disponíveis",
+      "aprHistogramAriaLabel": "Histograma de distribuição de APR",
+      "aprYieldRanges": "Faixas de rendimento APR",
+      "invoiceCount": "{count, plural, one {# fatura} other {# faturas}}",
+      "invoicesLabel": "Faturas",
+      "noRiskTierData": "Sem dados de nível de risco disponíveis",
+      "riskTierDistributionAriaLabel": "Distribuição por nível de risco",
+      "riskTierAllocation": "Alocação por nível de risco",
+      "clickToFilter": "Clique para filtrar",
+      "filterByRiskTier": "Filtrar por nível de risco {tier}"
     },
     "exportPortfolio": "Exportar CSV da Carteira",
     "exportYield": "Exportar CSV de Rendimentos",
@@ -1214,7 +1255,12 @@
     "retryExhaustedDesc": "Esta transação não pôde ser enviada após 5 tentativas. Copie o XDR assinado para reenviar manualmente ou descarte-o.",
     "copyXdrAriaLabel": "Copiar XDR assinado para a área de transferência",
     "xdrCopied": "XDR assinado copiado para a área de transferência",
-    "xdrCopyFailed": "Falha ao copiar o XDR"
+    "xdrCopyFailed": "Falha ao copiar o XDR",
+    "statusExpired": "Expirada",
+    "expiredResign": "Expirada — assine novamente esta transação antes de enviar.",
+    "expiredToast": "Esta transação assinada expirou. Assine novamente.",
+    "invalidXdr": "XDR assinado inválido — descarte e assine novamente.",
+    "invalidToast": "Esta transação na fila é inválida. Descarte e assine novamente."
   },
   "notFound": {
     "title": "Página não encontrada",
@@ -1373,10 +1419,10 @@
       "imported": "Preferências importadas.",
       "importedWithSkipped": "Preferências importadas. Catálogo de endereços: {added, plural, one {# entrada adicionada} other {# entradas adicionadas}}, {skipped, plural, one {# ignorada} other {# ignoradas}} (inválidas, duplicadas ou acima do limite de {max}).",
       "importedWithoutAddressBook": "Preferências importadas, mas o catálogo de endereços deste arquivo é inválido e foi ignorado.",
+      "importFailed": "Não foi possível importar. Verifique o arquivo e a senha.",
       "invalidFormat": "Este não é um backup válido de preferências criptografadas.",
       "wrongPassphrase": "A senha está incorreta.",
-      "corrupt": "O backup criptografado está danificado ou foi adulterado.",
-      "importFailed": "Não foi possível importar. Verifique o arquivo e a senha."
+      "corrupt": "O backup criptografado está danificado ou foi adulterado."
     },
     "notifications": {
       "sectionTitle": "Preferências de Notificação",
@@ -1386,18 +1432,12 @@
         "description": "Lembrar antes da data de vencimento da fatura."
       },
       "quietHours": {
-        "label": "Horário de silêncio",
-        "description": "Pausar lembretes de vencimento durante o horário escolhido.",
-        "enableLabel": "Ativar horário de silêncio",
-        "enableDesc": "Os lembretes de vencimento serão adiados até o fim do horário de silêncio.",
-        "startLabel": "Início",
-        "endLabel": "Fim",
-        "startAria": "Hora de início do horário de silêncio",
-        "endAria": "Hora de término do horário de silêncio",
-        "timezoneNote": "Usa o fuso horário do seu navegador: {timezone}.",
-        "invalidRange": "O horário de término deve ser diferente do horário de início.",
-        "overnightHint": "O horário de silêncio atravessa a meia-noite.",
-        "deferredNotice": "Um lembrete de vencimento foi adiado até o fim do horário de silêncio."
+        "label": "Horas de Silêncio",
+        "description": "Silencie os lembretes de vencimento durante os horários definidos.",
+        "toggleAriaLabel": "Alternar horas de silêncio",
+        "startLabel": "De",
+        "endLabel": "Até",
+        "hint": "Os lembretes são silenciados das {start} às {end}."
       },
       "fundingAlerts": {
         "label": "Alertas de Financiamento",
@@ -1416,14 +1456,6 @@
       },
       "resetDefaults": "Restaurar padrões",
       "toggleAriaLabel": "Alternar {label}",
-      "quietHours": {
-        "label": "Horas de Silêncio",
-        "description": "Silencie os lembretes de vencimento durante os horários definidos.",
-        "toggleAriaLabel": "Alternar horas de silêncio",
-        "startLabel": "De",
-        "endLabel": "Até",
-        "hint": "Os lembretes são silenciados das {start} às {end}."
-      },
       "tourSection": {
         "title": "Tour de Integração",
         "status": "Status:",
@@ -1650,7 +1682,9 @@
     "invoiceRepaid": "Fatura Reembolsada",
     "invoiceRepaidDesc": "A fatura #{tokenId} foi totalmente reembolsada",
     "invoiceCancelled": "Fatura Cancelada",
-    "invoiceCancelledDesc": "A fatura #{tokenId} foi cancelada"
+    "invoiceCancelledDesc": "A fatura #{tokenId} foi cancelada",
+    "yieldDistributed": "Rendimento Distribuído",
+    "yieldDistributedDesc": "{amount} de rendimento distribuído · Fatura #{tokenId}"
   },
   "fileInput": {
     "validating": "Validando PDF…",
@@ -1992,6 +2026,10 @@
     }
   },
   "ui": {
+    "numberInput": {
+      "increment": "Aumentar valor",
+      "decrement": "Diminuir valor"
+    },
     "select": {
       "loading": "Carregando opções…",
       "optionsLoaded": "{count, plural, =0 {Nenhuma opção disponível} one {# opção disponível} other {# opções disponíveis}}",

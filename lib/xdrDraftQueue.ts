@@ -8,8 +8,12 @@
  * require re-prompting the wallet.
  */
 
+import * as StellarSdk from "@stellar/stellar-sdk";
+
 const DB_NAME   = "kora-xdr-queue";
 const STORE_NAME = "drafts";
+
+export type XdrDraftStatus = "pending" | "expired" | "invalid";
 
 export interface QueuedXdrDraft {
   id: string;
@@ -26,6 +30,67 @@ export interface QueuedXdrDraft {
    * Persisted so the cooldown survives a page refresh.
    */
   nextRetryAt?: number;
+  /** Parsed envelope status. Missing means legacy pending draft. */
+  status?: XdrDraftStatus;
+  /** Envelope maxTime as epoch ms when present. */
+  expiresAt?: number;
+}
+
+export interface XdrEnvelopeInspection {
+  status: XdrDraftStatus;
+  expiresAt?: number;
+}
+
+function toEpochMs(timeBound: string | undefined): number | undefined {
+  if (!timeBound) return undefined;
+  const seconds = Number(timeBound);
+  if (!Number.isFinite(seconds) || seconds <= 0) return undefined;
+  return seconds * 1000;
+}
+
+/**
+ * Inspect a signed XDR envelope for time bounds.
+ *
+ * - No time bounds -> pending (retry policy unchanged).
+ * - Expired maxTime -> expired.
+ * - Unparseable XDR -> invalid.
+ */
+export function inspectSignedXdrEnvelope(
+  signedXdr: string,
+  now: number = Date.now(),
+): XdrEnvelopeInspection {
+  // Dev/mock drafts are not real XDR envelopes.
+  if (signedXdr.startsWith("mock_")) {
+    return { status: "pending" };
+  }
+  try {
+    const tx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, StellarSdk.Networks.PUBLIC);
+    // fromXDR may return FeeBumpTransaction; timeBounds live on inner tx.
+    const inner = "innerTransaction" in tx ? tx.innerTransaction : tx;
+    const maxTime = toEpochMs((inner as any).timeBounds?.maxTime?.toString?.() ?? (inner as any).timeBounds?.maxTime);
+    if (!maxTime) return { status: "pending" };
+    if (maxTime <= now) return { status: "expired", expiresAt: maxTime };
+    return { status: "pending", expiresAt: maxTime };
+  } catch {
+    // Try with testnet passphrase fallback by parsing generic XDR when possible.
+    try {
+      const tx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, StellarSdk.Networks.TESTNET);
+      const inner = "innerTransaction" in tx ? tx.innerTransaction : tx;
+      const maxTime = toEpochMs((inner as any).timeBounds?.maxTime?.toString?.() ?? (inner as any).timeBounds?.maxTime);
+      if (!maxTime) return { status: "pending" };
+      if (maxTime <= now) return { status: "expired", expiresAt: maxTime };
+      return { status: "pending", expiresAt: maxTime };
+    } catch {
+      return { status: "invalid" };
+    }
+  }
+}
+
+export function isDraftExpired(draft: Pick<QueuedXdrDraft, "signedXdr" | "status" | "expiresAt">, now: number = Date.now()): boolean {
+  if (draft.status === "expired") return true;
+  if (draft.status === "invalid") return false;
+  const inspected = inspectSignedXdrEnvelope(draft.signedXdr, now);
+  return inspected.status === "expired";
 }
 
 function openDb(): Promise<IDBDatabase> {
@@ -47,6 +112,7 @@ export async function enqueueSignedXdr(
   meta: Record<string, unknown> = {},
 ): Promise<QueuedXdrDraft> {
   const db = await openDb();
+  const inspection = inspectSignedXdrEnvelope(signedXdr);
   const draft: QueuedXdrDraft = {
     id: crypto.randomUUID(),
     signedXdr,
@@ -54,6 +120,8 @@ export async function enqueueSignedXdr(
     queuedAt: Date.now(),
     attempts: 0,
     nextRetryAt: 0,
+    status: inspection.status,
+    expiresAt: inspection.expiresAt,
   };
   const tx = db.transaction(STORE_NAME, "readwrite");
   tx.objectStore(STORE_NAME).put(draft);
@@ -114,21 +182,43 @@ export async function updateDraftAttempts(
   });
 }
 
+async function persistDraft(draft: QueuedXdrDraft): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_NAME, "readwrite");
+  tx.objectStore(STORE_NAME).put(draft);
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror    = () => reject(tx.error);
+  });
+}
+
 /**
  * Resubmits every queued draft using the provided submit function, removing
  * each draft on success and leaving it queued (with attempts incremented)
  * on failure so it can be retried on the next reconnect.
+ *
+ * Expired or invalid envelopes are marked and never submitted.
  */
 export async function flushQueuedXdrDrafts(
   submit: (draft: QueuedXdrDraft) => Promise<void>,
-): Promise<{ succeeded: string[]; failed: string[] }> {
+): Promise<{ succeeded: string[]; failed: string[]; expired: string[]; invalid: string[] }> {
   const drafts   = await listQueuedXdrDrafts();
   const succeeded: string[] = [];
   const failed:    string[] = [];
+  const expired:   string[] = [];
+  const invalid:   string[] = [];
 
   for (const draft of drafts) {
+    const inspection = inspectSignedXdrEnvelope(draft.signedXdr);
+    if (inspection.status === "expired" || inspection.status === "invalid") {
+      await persistDraft({ ...draft, status: inspection.status, expiresAt: inspection.expiresAt ?? draft.expiresAt });
+      if (inspection.status === "expired") expired.push(draft.id);
+      else invalid.push(draft.id);
+      continue;
+    }
+
     try {
-      await submit(draft);
+      await submit({ ...draft, status: inspection.status, expiresAt: inspection.expiresAt ?? draft.expiresAt });
       await removeQueuedXdrDraft(draft.id);
       succeeded.push(draft.id);
     } catch {
@@ -136,7 +226,7 @@ export async function flushQueuedXdrDrafts(
     }
   }
 
-  return { succeeded, failed };
+  return { succeeded, failed, expired, invalid };
 }
 
 /** Convenience: call from a `window.addEventListener("online", ...)` handler. */

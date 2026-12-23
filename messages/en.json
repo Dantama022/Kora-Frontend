@@ -715,7 +715,20 @@
   },
   "investorDashboard": {
     "positionReport": {
-      "printFailed": "Couldn't open the print dialog. Try another browser."
+      "printFailed": "Couldn't open the print dialog. Try another browser.",
+      "exportPdf": "Export as PDF",
+      "exportPdfLabel": "Export position details as PDF",
+      "loadingLabel": "Loading position details",
+      "investedAmount": "Invested Amount",
+      "expectedReturn": "Expected Return",
+      "roi": "ROI",
+      "status": "Status",
+      "investmentDate": "Investment Date",
+      "maturityDate": "Maturity Date",
+      "debtor": "Debtor",
+      "amount": "Amount",
+      "apr": "APR",
+      "yieldEarned": "Yield Earned"
     },
     "title": "Investor Dashboard",
     "subtitle": "Track your invoice financing portfolio",
@@ -923,7 +936,14 @@
       "categoryLabel": "Category:",
       "periodLabel": "Period:",
       "clear": "Clear",
-      "riskTiers": { "AAA": "AAA", "AA": "AA", "A": "A", "BBB": "BBB", "BB": "BB", "B": "B" },
+      "riskTiers": {
+        "AAA": "AAA",
+        "AA": "AA",
+        "A": "A",
+        "BBB": "BBB",
+        "BB": "BB",
+        "B": "B"
+      },
       "jurisdictions": {
         "NG": "Nigeria",
         "KE": "Kenya",
@@ -959,7 +979,9 @@
       "custom": "Custom",
       "apply": "Apply"
     },
-    "validation": { "invalidRange": "Start date must be before end date" },
+    "validation": {
+      "invalidRange": "Start date must be before end date"
+    },
     "chartA11y": {
       "empty": "{title}. No data available.",
       "series": "{title}. {count, plural, one {# data point} other {# data points}}: {points}.",
@@ -1004,7 +1026,26 @@
         "return": "Return"
       },
       "exporting": "Exporting…",
-      "exportError": "Could not export {chart}. Please try again."
+      "exportError": "Could not export {chart}. Please try again.",
+      "portfolioGrowth": "Portfolio Growth (USDC)",
+      "monthlyYield": "Monthly Yield Earned (USDC)",
+      "riskDistribution": "Risk Distribution",
+      "monthlyReturn": "Monthly Return Rate (%)",
+      "noPositions": "No positions to allocate yet",
+      "portfolioLabel": "Portfolio",
+      "yieldLabel": "Yield",
+      "allocationLabel": "Allocation",
+      "returnLabel": "Return",
+      "noAprDistribution": "No APR distribution data available",
+      "aprHistogramAriaLabel": "APR Distribution Histogram",
+      "aprYieldRanges": "APR Yield Ranges",
+      "invoiceCount": "{count, plural, one {# invoice} other {# invoices}}",
+      "invoicesLabel": "Invoices",
+      "noRiskTierData": "No Risk Tier data available",
+      "riskTierDistributionAriaLabel": "Risk Tier Distribution",
+      "riskTierAllocation": "Risk Tier Allocation",
+      "clickToFilter": "Click to filter",
+      "filterByRiskTier": "Filter by Risk Tier {tier}"
     },
     "exportPortfolio": "Export Portfolio CSV",
     "exportYield": "Export Yield CSV",
@@ -1214,7 +1255,12 @@
     "retryExhaustedDesc": "This transaction could not be submitted after 5 attempts. Copy the signed XDR to resubmit manually, or discard it.",
     "copyXdrAriaLabel": "Copy signed XDR to clipboard",
     "xdrCopied": "Signed XDR copied to clipboard",
-    "xdrCopyFailed": "Failed to copy XDR"
+    "xdrCopyFailed": "Failed to copy XDR",
+    "statusExpired": "Expired",
+    "expiredResign": "Expired — re-sign this transaction before submitting.",
+    "expiredToast": "This signed transaction expired. Please re-sign it.",
+    "invalidXdr": "Invalid signed XDR — discard and re-sign.",
+    "invalidToast": "This queued transaction is invalid. Please discard and re-sign it."
   },
   "notFound": {
     "title": "Page not found",
@@ -1373,10 +1419,10 @@
       "imported": "Preferences imported.",
       "importedWithSkipped": "Preferences imported. Address book: {added, plural, one {# entry added} other {# entries added}}, {skipped, plural, one {# skipped} other {# skipped}} (invalid, duplicate, or over the limit of {max}).",
       "importedWithoutAddressBook": "Preferences imported, but the address book in this file is invalid and was skipped.",
+      "importFailed": "Couldn't import. Check the file and passphrase.",
       "invalidFormat": "This is not a valid encrypted preferences backup.",
       "wrongPassphrase": "The passphrase is incorrect.",
-      "corrupt": "The encrypted backup is damaged or tampered with.",
-      "importFailed": "Couldn't import. Check the file and passphrase."
+      "corrupt": "The encrypted backup is damaged or tampered with."
     },
     "notifications": {
       "sectionTitle": "Notification Preferences",
@@ -1618,7 +1664,9 @@
     "invoiceRepaid": "Invoice Repaid",
     "invoiceRepaidDesc": "Invoice #{tokenId} has been fully repaid",
     "invoiceCancelled": "Invoice Cancelled",
-    "invoiceCancelledDesc": "Invoice #{tokenId} has been cancelled"
+    "invoiceCancelledDesc": "Invoice #{tokenId} has been cancelled",
+    "yieldDistributed": "Yield Distributed",
+    "yieldDistributedDesc": "{amount} yield distributed · Invoice #{tokenId}"
   },
   "fileInput": {
     "validating": "Validating PDF…",
@@ -1978,6 +2026,10 @@
     }
   },
   "ui": {
+    "numberInput": {
+      "increment": "Increment value",
+      "decrement": "Decrement value"
+    },
     "select": {
       "loading": "Loading options…",
       "optionsLoaded": "{count, plural, =0 {No options available} one {# option available} other {# options available}}",

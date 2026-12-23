@@ -206,4 +206,55 @@ describe("useKycStatusSync", () => {
 
     await waitFor(() => expect(result.current.isPolling).toBe(false));
   });
+
+  it("does not poll when status is none without an active modal window", async () => {
+    mockStatus("none");
+    const { result } = renderHook(() => useKycStatusSync(), { wrapper });
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(result.current.isPolling).toBe(false);
+  });
+
+  it("polls while status is pending", async () => {
+    mockStatus("pending");
+    const { result } = renderHook(() => useKycStatusSync(), { wrapper });
+
+    await waitFor(() => expect(useWalletStore.getState().kycStatus).toBe("pending"));
+    expect(result.current.isPolling).toBe(true);
+  });
+
+  it("starts bounded polling when modal opens and stops when modal closes", async () => {
+    mockStatus("none");
+    const { result, rerender } = renderHook(
+      ({ modalOpen }: { modalOpen: boolean }) => useKycStatusSync({ modalOpen }),
+      { wrapper, initialProps: { modalOpen: true } }
+    );
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(result.current.isPolling).toBe(true);
+
+    rerender({ modalOpen: false });
+    await waitFor(() => expect(result.current.isPolling).toBe(false));
+  });
+
+  it("resets polling window on wallet switch", async () => {
+    mockStatus("none");
+    const { result, rerender } = renderHook(
+      ({ modalOpen }: { modalOpen: boolean }) => useKycStatusSync({ modalOpen }),
+      { wrapper, initialProps: { modalOpen: true } }
+    );
+
+    await waitFor(() => expect(result.current.isPolling).toBe(true));
+
+    act(() => {
+      useWalletStore.setState({
+        address: "GDIFFERENTADDRESSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        isConnected: true,
+        kycStatus: "none",
+      });
+    });
+    rerender({ modalOpen: false });
+
+    await waitFor(() => expect(result.current.isPolling).toBe(false));
+  });
 });

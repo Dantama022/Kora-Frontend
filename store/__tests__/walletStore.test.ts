@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useWalletStore } from "../walletStore";
+import { Keypair } from "@stellar/stellar-sdk";
+import {
+  useWalletStore,
+  migrateWalletPersistedState,
+  sanitizeAddressBook,
+  WALLET_STORE_VERSION,
+  ADDRESS_BOOK_LABEL_MAX_LENGTH,
+} from "../walletStore";
 import * as envModule from "@/lib/env";
 
 // Mock the env module
@@ -192,6 +199,79 @@ describe("useWalletStore - Network Validation", () => {
       expect(result.current.isConnected).toBe(true);
       expect(result.current.isVerified).toBe(false);
       expect(result.current.verifiedAt).toBeNull();
+    });
+  });
+
+  describe("persistence migration", () => {
+    const validA = Keypair.random().publicKey();
+    const validB = Keypair.random().publicKey();
+
+    it("migrates an unversioned payload and preserves valid address book entries", () => {
+      const migrated = migrateWalletPersistedState(
+        {
+          address: validA,
+          addressBook: [
+            { id: "1", address: validA, label: "Alice", isFavorite: true, groupIds: ["g1"] },
+            { id: "2", address: "not-an-address", label: "Bad" },
+          ],
+          addressBookGroups: [{ id: "g1", name: "Friends" }, { id: "g2", name: "" }],
+          kycStatus: "verified",
+          unknownField: "drop-me",
+        },
+        0
+      ) as any;
+
+      expect(migrated.address).toBe(validA);
+      expect(migrated.kycStatus).toBe("verified");
+      expect(migrated.addressBook).toHaveLength(1);
+      expect(migrated.addressBook[0]).toMatchObject({
+        id: "1",
+        address: validA,
+        label: "Alice",
+        isFavorite: true,
+        groupIds: ["g1"],
+      });
+      expect((migrated.addressBook[0] as any).unknownField).toBeUndefined();
+      expect(migrated.addressBookGroups).toEqual([{ id: "g1", name: "Friends" }]);
+      expect((migrated as any).unknownField).toBeUndefined();
+    });
+
+    it("sanitizes address book labels (trim + max length) and drops invalid entries", () => {
+      const longLabel = "L".repeat(ADDRESS_BOOK_LABEL_MAX_LENGTH + 20);
+      const entries = sanitizeAddressBook([
+        { id: "1", address: validA, label: `  ${longLabel}  ` },
+        { id: "2", address: validB, label: "ok" },
+        { id: "3", address: validA.toLowerCase(), label: "dup" },
+        { id: "4", address: "BAD", label: "nope" },
+        null,
+      ]);
+      expect(entries).toHaveLength(2);
+      expect(entries[0].address).toBe(validA);
+      expect(entries[0].label).toHaveLength(ADDRESS_BOOK_LABEL_MAX_LENGTH);
+      expect(entries[1].address).toBe(validB);
+    });
+
+    it("resets safely for corrupt payloads", () => {
+      expect(migrateWalletPersistedState(null, 0)).toMatchObject({
+        address: null,
+        addressBook: [],
+        addressBookGroups: [],
+        kycStatus: "none",
+      });
+      expect(migrateWalletPersistedState("oops" as any, 0)).toMatchObject({
+        addressBook: [],
+        addressBookGroups: [],
+      });
+    });
+
+    it("resets to safe defaults for unknown future versions without crashing", () => {
+      const migrated = migrateWalletPersistedState(
+        { addressBook: [{ id: "1", address: validA, label: "Alice" }] },
+        WALLET_STORE_VERSION + 1
+      );
+      expect(migrated.addressBook).toEqual([]);
+      expect(migrated.addressBookGroups).toEqual([]);
+      expect(migrated.kycStatus).toBe("none");
     });
   });
 });

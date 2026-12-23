@@ -69,6 +69,7 @@ export function WalletButton() {
    */
   useKycStatusSync({
     enabled: isConnected && kycStatus !== "verified",
+    modalOpen: kycModalOpen,
     onStatusChange: (status) => {
       if (status === "verified") {
         toast.success("Identity verified — funding limits lifted");

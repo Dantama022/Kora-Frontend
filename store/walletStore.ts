@@ -167,6 +167,214 @@ export function pruneInvalidSignedLabels<
   );
 }
 
+/** Max label length for address book entries/groups (defensive bound). */
+export const ADDRESS_BOOK_LABEL_MAX_LENGTH = 64;
+
+export const WALLET_STORE_VERSION = 1;
+
+type PersistedAddressBookEntry = {
+  id: string;
+  address: string;
+  label: string;
+  signedLabel?: SignedLabel;
+  isFavorite?: boolean;
+  groupIds?: string[];
+};
+
+type PersistedAddressBookGroup = {
+  id: string;
+  name: string;
+  favorite?: boolean;
+};
+
+type PersistedWalletState = {
+  address?: string | null;
+  publicKey?: string | null;
+  provider?: WalletProvider | null;
+  network?: WalletNetwork;
+  isVerified?: boolean;
+  verifiedAt?: number | null;
+  lastActivityAt?: number | null;
+  addressBook?: unknown;
+  addressBookGroups?: unknown;
+  walletPassphrase?: string | null;
+  diagnosticsImport?: string | null;
+  kycStatus?: WalletStoreState["kycStatus"];
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function sanitizeLabel(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, ADDRESS_BOOK_LABEL_MAX_LENGTH);
+}
+
+function sanitizeSignedLabel(value: unknown): SignedLabel | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as Record<string, unknown>;
+  if (
+    typeof v.address !== "string" ||
+    typeof v.label !== "string" ||
+    typeof v.signature !== "string" ||
+    typeof v.signedAt !== "number" ||
+    !Number.isFinite(v.signedAt)
+  ) {
+    return undefined;
+  }
+  const candidate: SignedLabel = {
+    address: v.address,
+    label: v.label,
+    signature: v.signature,
+    signedAt: v.signedAt,
+  };
+  return verifySignedLabel(candidate) ? candidate : undefined;
+}
+
+export function sanitizeAddressBookEntry(value: unknown): PersistedAddressBookEntry | null {
+  const v = asRecord(value);
+  const address = typeof v.address === "string" ? v.address.trim() : "";
+  if (!address || !isValidStellarAddress(address)) return null;
+
+  const idRaw = v.id;
+  const id =
+    typeof idRaw === "string" && idRaw.trim()
+      ? idRaw
+      : typeof idRaw === "number" && Number.isFinite(idRaw)
+        ? String(idRaw)
+        : `addr-${address}`;
+
+  const entry: PersistedAddressBookEntry = {
+    id,
+    address,
+    label: sanitizeLabel(v.label),
+  };
+
+  const signedLabel = sanitizeSignedLabel(v.signedLabel);
+  if (signedLabel) entry.signedLabel = signedLabel;
+
+  if (typeof v.isFavorite === "boolean") entry.isFavorite = v.isFavorite;
+
+  if (Array.isArray(v.groupIds)) {
+    entry.groupIds = v.groupIds.filter((g): g is string => typeof g === "string" && g.trim().length > 0);
+  }
+
+  return entry;
+}
+
+export function sanitizeAddressBookGroup(value: unknown): PersistedAddressBookGroup | null {
+  const v = asRecord(value);
+  const name = sanitizeLabel(v.name);
+  if (!name) return null;
+  const idRaw = v.id;
+  const id =
+    typeof idRaw === "string" && idRaw.trim()
+      ? idRaw
+      : typeof idRaw === "number" && Number.isFinite(idRaw)
+        ? String(idRaw)
+        : `group-${name.toLowerCase()}`;
+  const group: PersistedAddressBookGroup = { id, name };
+  if (typeof v.favorite === "boolean") group.favorite = v.favorite;
+  return group;
+}
+
+export function sanitizeAddressBook(value: unknown): PersistedAddressBookEntry[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: PersistedAddressBookEntry[] = [];
+  for (const item of value) {
+    const entry = sanitizeAddressBookEntry(item);
+    if (!entry) continue;
+    const key = entry.address.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(entry);
+  }
+  return out;
+}
+
+export function sanitizeAddressBookGroups(value: unknown): PersistedAddressBookGroup[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: PersistedAddressBookGroup[] = [];
+  for (const item of value) {
+    const group = sanitizeAddressBookGroup(item);
+    if (!group) continue;
+    const key = group.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(group);
+  }
+  return out;
+}
+
+function sanitizeKycStatus(value: unknown): WalletStoreState["kycStatus"] {
+  return value === "pending" || value === "verified" || value === "rejected" || value === "none"
+    ? value
+    : "none";
+}
+
+function sanitizeNetwork(value: unknown): WalletNetwork {
+  return value === "mainnet" || value === "testnet" || value === "futurenet" || value === "local"
+    ? value
+    : getConfiguredNetwork();
+}
+
+export function migrateWalletPersistedState(
+  persisted: unknown,
+  version: number
+): Partial<WalletStoreState> {
+  if (version > WALLET_STORE_VERSION) {
+    return {
+      addressBook: [],
+      addressBookGroups: [],
+      kycStatus: "none",
+    };
+  }
+
+  const raw = asRecord(persisted) as PersistedWalletState;
+  // Corrupt/non-object payloads are treated as empty and reset to safe defaults.
+  const source = persisted !== null && typeof persisted === "object" ? raw : ({} as PersistedWalletState);
+
+  const address =
+    typeof source.address === "string" && source.address.trim() ? source.address : null;
+  const publicKey =
+    typeof source.publicKey === "string" && source.publicKey.trim() ? source.publicKey : null;
+  const provider =
+    source.provider === "freighter" ||
+    source.provider === "xBull" ||
+    source.provider === "albedo" ||
+    source.provider === "lobstr" ||
+    source.provider === "hana"
+      ? source.provider
+      : null;
+
+  return {
+    address,
+    publicKey,
+    provider,
+    network: sanitizeNetwork(source.network),
+    isVerified: typeof source.isVerified === "boolean" ? source.isVerified : false,
+    verifiedAt:
+      typeof source.verifiedAt === "number" && Number.isFinite(source.verifiedAt)
+        ? source.verifiedAt
+        : null,
+    lastActivityAt:
+      typeof source.lastActivityAt === "number" && Number.isFinite(source.lastActivityAt)
+        ? source.lastActivityAt
+        : null,
+    addressBook: sanitizeAddressBook(source.addressBook),
+    addressBookGroups: sanitizeAddressBookGroups(source.addressBookGroups),
+    walletPassphrase:
+      typeof source.walletPassphrase === "string" ? source.walletPassphrase : null,
+    diagnosticsImport:
+      typeof source.diagnosticsImport === "string" ? source.diagnosticsImport : null,
+    kycStatus: sanitizeKycStatus(source.kycStatus),
+  };
+}
+
+
 type WalletStoreState = {
   status: "disconnected" | "connecting" | "connected";
   address: string | null;
@@ -461,6 +669,7 @@ export const useWalletStore = create<WalletStore>()(
     }),
     {
       name: "kora-wallet",
+      version: WALLET_STORE_VERSION,
       storage: createPersistentJSONStorage(),
       partialize: (s) => ({
         address: s.address,
@@ -476,6 +685,7 @@ export const useWalletStore = create<WalletStore>()(
         diagnosticsImport: s.diagnosticsImport,
         kycStatus: s.kycStatus,
       }),
+      migrate: (persisted, version) => migrateWalletPersistedState(persisted, version) as WalletStore,
       // Invalidate insecure legacy attestations on load: anything that fails
       // real Ed25519 verification loses its trusted badge explicitly.
       onRehydrateStorage: () => (state) => {

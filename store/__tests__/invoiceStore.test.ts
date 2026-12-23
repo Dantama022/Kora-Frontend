@@ -10,6 +10,10 @@ import {
   buildPresetArtifact,
   checkPresetImportFile,
   useInvoiceStore,
+  migrateInvoicePersistedState,
+  sanitizeInvoiceDraftEnvelope,
+  sanitizeSavedPresets,
+  INVOICE_STORE_VERSION,
   type SavedMarketplacePreset,
 } from "@/store/invoiceStore";
 import type { Invoice } from "@/types";
@@ -654,5 +658,111 @@ describe("Preset import/export", () => {
     expect(checkPresetImportFile({ size: MAX_PRESET_IMPORT_BYTES })).toBeNull();
     expect(checkPresetImportFile({ size: MAX_PRESET_IMPORT_BYTES + 1 })?.code).toBe("too_large");
     expect(checkPresetImportFile({ size: 0 })?.code).toBe("empty");
+  });
+});
+
+describe("invoiceStore persistence migration", () => {
+  const validPreset: SavedMarketplacePreset = {
+    id: "p1",
+    name: "My preset",
+    filters: {
+      categories: ["technology"],
+      jurisdictions: ["US"],
+      riskTiers: ["A"],
+      aprRange: [5, 20],
+      activeOnly: true,
+      showExpired: false,
+    },
+    sort: { sortBy: "apr", sortDir: "desc" },
+    createdAt: "2025-01-01T00:00:00Z",
+  };
+
+  it("migrates a legacy unversioned payload and keeps valid presets", () => {
+    const migrated = migrateInvoicePersistedState(
+      {
+        watchedInvoiceIds: ["a", "b"],
+        savedPresets: [validPreset, { id: "bad" }],
+        comparisonList: ["x", "y", "x"],
+        unknownField: "drop-me",
+      },
+      0
+    ) as any;
+
+    expect(migrated.watchedInvoiceIds).toEqual(["a", "b"]);
+    expect(migrated.savedPresets).toHaveLength(1);
+    expect(migrated.savedPresets[0].id).toBe("p1");
+    expect(migrated.comparisonList).toEqual(["x", "y"]);
+    expect((migrated as any).unknownField).toBeUndefined();
+  });
+
+  it("drops invalid presets during migration", () => {
+    const migrated = migrateInvoicePersistedState(
+      {
+        savedPresets: [
+          validPreset,
+          { ...validPreset, id: "p2", filters: { ...validPreset.filters, aprRange: ["nope", 2] } },
+          null,
+          42,
+        ],
+      },
+      0
+    );
+    expect(migrated.savedPresets.map((p) => p.id)).toEqual(["p1"]);
+  });
+
+  it("drops a draft with an invalid date", () => {
+    const migrated = migrateInvoicePersistedState(
+      {
+        invoiceDraft: {
+          version: 2,
+          updatedAt: "2025-01-02T00:00:00Z",
+          data: { invoiceNumber: "INV-1", dueDate: "not-a-date" },
+        },
+      },
+      0
+    );
+    expect(migrated.invoiceDraft).toBeNull();
+  });
+
+  it("keeps a valid draft envelope", () => {
+    const draft = sanitizeInvoiceDraftEnvelope({
+      version: 3,
+      updatedAt: "2025-01-02T00:00:00Z",
+      data: { invoiceNumber: "INV-1", dueDate: "2025-06-01", amount: 1000 },
+    });
+    expect(draft).not.toBeNull();
+    expect(draft?.data.invoiceNumber).toBe("INV-1");
+    expect(draft?.data.dueDate).toBe("2025-06-01");
+  });
+
+  it("resets safely for unknown future versions", () => {
+    const migrated = migrateInvoicePersistedState(
+      { savedPresets: [validPreset], watchedInvoiceIds: ["a"] },
+      INVOICE_STORE_VERSION + 1
+    );
+    expect(migrated.savedPresets).toEqual([]);
+    expect(migrated.watchedInvoiceIds).toEqual([]);
+    expect(migrated.comparisonList).toEqual([]);
+    expect(migrated.invoiceDraft).toBeNull();
+  });
+
+  it("handles corrupt payloads without crashing", () => {
+    expect(migrateInvoicePersistedState(null, 0)).toMatchObject({
+      savedPresets: [],
+      watchedInvoiceIds: [],
+      comparisonList: [],
+    });
+    expect(migrateInvoicePersistedState("broken", 0)).toMatchObject({
+      savedPresets: [],
+    });
+  });
+
+  it("sanitizeSavedPresets uses existing preset validator and drops invalid entries", () => {
+    const result = sanitizeSavedPresets([
+      validPreset,
+      { ...validPreset, id: "p2", name: "" }, // invalid name
+      { ...validPreset, id: "p3", createdAt: 123 }, // invalid createdAt
+    ]);
+    expect(result.map((p) => p.id)).toEqual(["p1"]);
   });
 });
